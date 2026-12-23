@@ -1,29 +1,37 @@
 # zaikan-deepseek-harness
 
-Image generation, editing, and interactive canvas plugin for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
+Image generation, editing, and interactive canvas plugin (**v1.2.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
-- **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://zaikan.design/integrations/zaikan-deepseek-harness.zip)
+- **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
 - **Create an API key**: [zaikan.design/agent](https://zaikan.design/agent)
 - **Chinese guide**: [README.zh-CN.md](./README.zh-CN.md)
 
-## Features
+## Features (v1.2.0)
 
-- Generate images directly in chat (quotes credits and asks for confirmation before running paid tasks)
-- Edit existing images using natural language, markup annotations, or numbered pins
-- Open an interactive canvas for background removal, brush erasing, aspect ratio changes, upscaling, deblurring, and text/watermark cleanup
-- Check wallet balance (`balance`) and list recent assets (`assets`) directly in chat without opening a browser
-- Browse available models with reference-image limits and transparent PNG support
-- Shared account, credits, and asset library with the web Studio
-- Supports free `im_test_...` test keys for integration checks
+- **Generate & edit images in chat** — quotes credits first, with desktop inline confirmation cards and web per-request confirmation dialogs
+- **Flexible approval modes** — choose per-request confirmation (default), session-only auto-submit, or global auto-submit with configurable expiration (default `300s`, range `1–86400s`)
+- **Editable instructions** — customize default Agent drawing instructions in plugin settings (up to 6,000 chars), or tweak a single prompt directly inside the desktop confirmation card
+- **Built-in diagnostics & fallback commands** — `/zaikan-check`, `/zaikan-manual`, `/zaikan-mode ask|session|default`, `/zaikan-submit cancel`
+- **Continuous interactive canvas** — brush erasing, markup annotations, numbered pins (up to 10), background removal, aspect ratio changes (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `21:9`), 4× upscale, deblur, white background, and text/watermark cleanup while keeping version history intact
+- **Send images back to the current Agent** — click **Add to current chat** from either the chat card or canvas to insert a preview plus `ast_` asset/version reference straight into the composer
+- **Balance, recent assets & model discovery** — ask in chat to check wallet balance, browse recent outputs, or list available models (default: GPT Image 2.6 `image/i17`, `1k`)
+- **Free test mode** — supports `im_test_...` keys (returns simulated SVG, zero charge)
 
 ## Install
 
-1. Download and unzip [zaikan-deepseek-harness.zip](https://zaikan.design/integrations/zaikan-deepseek-harness.zip).
-2. In DeepSeek Harness, open **Plugins → Add plugin** and select the extracted `dsh-zaikan-image` folder (keep the folder on disk after installing).
+1. Download and unzip [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip).
+2. In DeepSeek Harness, open **Plugins → Add plugin** and select the extracted `dsh-zaikan-image` folder (keep the folder on disk; it should directly contain `package.json` and `cordis.patch.yml`).
 3. Create an API key at [zaikan.design/agent](https://zaikan.design/agent):
    - Enable **`gen`** for image generation, markup, and annotations.
    - Enable **`clean`** if you also use background removal, erase, upscale, or cleanup tools.
-4. Save the key under **Plugins → zaikan image** (or set the `ZAIKAN_API_KEY` environment variable before launch). Never paste your key into chat prompts.
+4. Save the key under **Plugins → zaikan image** (or set `ZAIKAN_API_KEY` before launch). Never paste your key into chat prompts.
+
+### Updating an existing install
+
+1. Check the plugin folder path under **Plugins → Installed → zaikan image → Source info**.
+2. Fully quit DeepSeek Harness and overwrite that folder with the new files (avoid nesting a second `dsh-zaikan-image/` directory).
+3. Restart Harness — no need to recreate your API key.
+4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.2.0`), active approval mode, and any pending request (free, no uploads, no tasks created).
 
 ### CLI install
 
@@ -33,16 +41,37 @@ From the parent directory of `dsh-zaikan-image`:
 dsh plugin --profile web add ./dsh-zaikan-image
 ```
 
+## Approval modes & slash commands
+
+Default on first install is **ask every time** (`300s` timeout; expired requests cancel and never auto-submit).
+
+| Goal | Action |
+| --- | --- |
+| Confirm credits & inputs every time | Select **Ask every time** in plugin settings, or run `/zaikan-mode ask` for the current session |
+| Auto-submit only in this main session | Pick **Auto-submit for this session** beside the composer, or run `/zaikan-mode session` |
+| Auto-submit across all main sessions | Select **Auto-submit for all sessions** in plugin settings and save |
+| Reset this session to global default | Pick **Follow plugin default** beside the composer, or run `/zaikan-mode default` |
+
+Other helpful commands:
+- `/zaikan-check` — show loaded version, approval mode, and pending confirmation details
+- `/zaikan-manual` — switch the current session to manual confirmation cards if popups do not appear
+- `/zaikan-submit cancel` — cancel the pending confirmation card
+
+> Auto-submit immediately uploads selected images/layers and charges credits according to the live quote. Set a daily spending cap on your API key first.
+
+## Changelog
+
+- **v1.2.0** — Added session/global approval modes with expiration timeout, editable global & per-request drawing instructions, continuous canvas editing with version history switching, and **Add to current chat** image/version return flow.
+- **v1.1.2** — Fixed desktop confirmation card visibility using in-session quoting and local per-request verification (`/zaikan-check`, `/zaikan-manual`, `/zaikan-submit cancel`), binding session, account, quote, and attachments.
+- **v1.1.1** — Fixed full-permission Harness runs auto-rejecting system approval dialogs by switching to explicit per-request confirmation cards.
+- **v1.1.0** — Added in-chat wallet balance and recent asset queries plus clearer model/status prompts.
+
 ## Pricing & billing
 
 - Pay as you go, no monthly subscription. Purchased credits never expire.
 - USD: `$1 = 400 credits` (from `$5` one-time via Creem) · CNY: `¥1 = 100 credits`.
 - Failed or timed-out tasks automatically refund credits.
-- Start with an `im_test_...` key to verify the plugin flow without spending credits (returns simulated SVG).
-
-## Notes
-
-- Local reference images must live inside your session workspace (PNG, JPEG, or WebP, ≤10 MB each).
+- Local reference images must live inside your session workspace (PNG, JPEG, or WebP, ≤10 MB each; or choose the last 1–5 chat images).
 - Preview images inside chat are returned as tool results. For original resolution, open the original file or download from [zaikan.design/assets](https://zaikan.design/assets).
 - Watermark removal is strictly for assets you own or are authorized to edit.
 
