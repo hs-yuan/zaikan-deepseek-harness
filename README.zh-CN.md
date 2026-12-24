@@ -1,10 +1,10 @@
-# 再看绘图（v1.3.1）
+# 再看绘图（v1.3.2）
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
 > English guide: [README.md](./README.md) · npm 包：[dsh-zaikan-image](https://www.npmjs.com/package/dsh-zaikan-image)
 
-![在 DeepSeek Harness 中安装再看绘图插件](./assets/install-cli-zh.png)
+![在 DeepSeek Harness 中安装再看绘图插件](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/install-cli-zh.png)
 
 **方式一：npm 一行安装（推荐）**
 
@@ -20,7 +20,7 @@ dsh plugin --profile web add dsh-zaikan-image
 2. 打开「插件 → 再看绘图」，填写密钥并保存。也可在启动 Harness 前设置环境变量 `ZAIKAN_API_KEY`。请勿将密钥发给模型。若在测试时使用 `im_test_` 密钥，网站返回模拟 SVG，正式绘图使用 `im_live_` 密钥。
 3. 直接说「用再看画一张 16:9 的山间小站海报，标题写『下一站，春天』」。在主对话核对模型、点数、指令和素材。桌面版默认在对话下方点「确认提交」，网页版默认在确认框里选「确认本次」再点「提交」。每次只授权一笔。要先看价格，可说「只查询这张图需要多少点」。
 
-![再看 Agent 页面下载插件与创建 API Key](./assets/install-agent-page.png)
+![再看 Agent 页面下载插件与创建 API Key](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/install-agent-page.png)
 
 ## 更新与版本检查
 
@@ -44,7 +44,7 @@ dsh plugin --profile web add dsh-zaikan-image
 
 | 按会话选择绘图模型 | 绘图设置与提交方式 |
 | :---: | :---: |
-| ![按会话选择绘图模型](./assets/usage-models.png) | ![绘图设置与提交方式](./assets/usage-settings.png) |
+| ![按会话选择绘图模型](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-models.png) | ![绘图设置与提交方式](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-settings.png) |
 
 ## 选择提交方式
 
@@ -78,12 +78,12 @@ dsh plugin --profile web add dsh-zaikan-image
 
 点成图预览或「打开画布」。也可以附图后说「用再看画布打开这张图」。下方输入修改要求，按回车或点发送。完成后画布保持打开并切到新版本，下一次修改接着这个版本进行。点顶部版本记录或左右箭头，选择本次打开画布期间的旧版再改，不覆盖原图。重新打开时从所点击的那版开始。点「网站画布」可登录同一账号查看作品。
 
-![会话中的成图结果卡片](./assets/usage-result.png)
+![会话中的成图结果卡片](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-result.png)
 
-![DeepSeek Harness v1.3.1 桌面端交互画布](./assets/usage-canvas.png)
+![DeepSeek Harness v1.3.1 桌面端交互画布](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-canvas.png)
 
 <p align="center">
-  <img src="./assets/usage-canvas-versions.png" alt="窄屏画布与版本历史 4/4 保存状态" width="320" />
+  <img src="https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-canvas-versions.png" alt="窄屏画布与版本历史 4/4 保存状态" width="320" />
 </p>
 
 ### 把图片发回当前 Agent
@@ -106,6 +106,7 @@ dsh plugin --profile web add dsh-zaikan-image
 
 ## 更新日志
 
+- **v1.3.2**：在英文和中文 README 中加入 `dsh-plugin.org` 收录徽章，以及安装流程、Agent 密钥入口、模型选择、提交设置、会话成图与画布截图，图片改用 GitHub 绝对链接以便 npm 包页直接展示。
 - **v1.3.1** 修复从会话打开画布时，窗口按钮遮挡「更多工具」「保存预览图」和「加入当前会话」的问题。进入全屏后画布会自动铺满窗口。
 - **v1.3.0** 支持按会话选择绘图模型，显示生效的提交方式，优化画布过渡、图片操作和网页链接。npm 和 ZIP 包均内置画布。
 - **v1.2.0**：支持会话授权模式（`ask` / `session` / `default` / 全局自动提交与确认有效期）、可编辑默认与单次绘图指令、画布续改与版本历史切换、「加入当前会话」把图片和作品版本回传输入框。

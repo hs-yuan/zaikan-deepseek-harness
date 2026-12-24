@@ -2,14 +2,14 @@
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
-Image generation, editing, and interactive canvas plugin (**v1.3.1**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
+Image generation, editing, and interactive canvas plugin (**v1.3.2**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
 - **One-line npm install**: `dsh plugin --profile web add dsh-zaikan-image` ([npm](https://www.npmjs.com/package/dsh-zaikan-image))
 - **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
 - **Create an API key**: [zaikan.design/agent](https://zaikan.design/agent)
 - **Chinese guide**: [README.zh-CN.md](./README.zh-CN.md)
 
-## Features (v1.3.1)
+## Features (v1.3.2)
 
 - **Generate & edit images in chat** — quotes credits first, with desktop inline confirmation cards and web per-request confirmation dialogs
 - **Flexible approval modes** — choose per-request confirmation (default), session-only auto-submit, or global auto-submit with configurable expiration (default `300s`, range `1–86400s`)
@@ -22,7 +22,7 @@ Image generation, editing, and interactive canvas plugin (**v1.3.1**) for **Deep
 
 ## Install
 
-![Install zaikan image in DeepSeek Harness](./assets/install-cli-en.png)
+![Install zaikan image in DeepSeek Harness](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/install-cli-en.png)
 
 ### Option 1: Install from npm (recommended)
 
@@ -42,7 +42,7 @@ dsh plugin --profile web add dsh-zaikan-image
    - Enable **`clean`** if you also use background removal, erase, upscale, or cleanup tools.
 4. Save the key under **Plugins → zaikan image** (or set `ZAIKAN_API_KEY` before launch). Never paste your key into chat prompts.
 
-![Download plugin and create API key at zaikan.design/agent](./assets/install-agent-page.png)
+![Download plugin and create API key at zaikan.design/agent](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/install-agent-page.png)
 
 ### Updating an existing install
 
@@ -51,7 +51,7 @@ For an npm installation in the web profile, run `dsh plugin --profile web add ds
 1. Check the plugin folder path under **Plugins → Installed → zaikan image → Source info**.
 2. Fully quit DeepSeek Harness and overwrite that folder with the new files (avoid nesting a second `dsh-zaikan-image/` directory).
 3. Restart Harness — no need to recreate your API key.
-4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.3.1`), active approval mode, and any pending request (free, no uploads, no tasks created).
+4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.3.2`), active approval mode, and any pending request (free, no uploads, no tasks created).
 
 ### CLI install
 
@@ -73,7 +73,7 @@ The host clears chat overrides when it unloads the session or restarts. Both ins
 
 | Per-chat model picker | Drawing settings & approval mode |
 | :---: | :---: |
-| ![Per-chat model picker](./assets/usage-models.png) | ![Drawing settings and approval mode](./assets/usage-settings.png) |
+| ![Per-chat model picker](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-models.png) | ![Drawing settings and approval mode](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-settings.png) |
 
 ## Usage & Interactive Canvas
 
@@ -81,16 +81,16 @@ The host clears chat overrides when it unloads the session or restarts. Both ins
 
 Ask in chat to generate or edit an image. Once finished, the card shows the model, version, and credits charged, with quick actions to open the interactive canvas, send the image back to the current chat, or save a preview.
 
-![In-chat generated result card](./assets/usage-result.png)
+![In-chat generated result card](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-result.png)
 
 ### Interactive canvas & version history (v1.3.1)
 
 Click **Open canvas** (or the preview image) to annotate, add numbered pins, remove backgrounds, brush-erase, change aspect ratios, or run follow-up edits while preserving version history.
 
-![Interactive canvas in DeepSeek Harness desktop v1.3.1](./assets/usage-canvas.png)
+![Interactive canvas in DeepSeek Harness desktop v1.3.1](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-canvas.png)
 
 <p align="center">
-  <img src="./assets/usage-canvas-versions.png" alt="Compact canvas showing version history 4/4 and saved status" width="320" />
+  <img src="https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-canvas-versions.png" alt="Compact canvas showing version history 4/4 and saved status" width="320" />
 </p>
 
 ## Approval modes & slash commands
@@ -113,6 +113,7 @@ Other helpful commands:
 
 ## Changelog
 
+- **v1.3.2** — Added `dsh-plugin.org` listing badge plus installation, model picker, approval settings, chat result, and canvas screenshots to the English and Chinese READMEs using absolute GitHub raw URLs for npm rendering.
 - **v1.3.1** — Keep canvas controls clear of the desktop title bar when opening an image in chat. The canvas uses the full window in full-screen mode.
 - **v1.3.0** — Pick models per chat, see the active submission policy and open the bundled canvas directly from a result. Both installation methods include the same editor.
 - **v1.2.0** — Added session/global approval modes with expiration timeout, editable global & per-request drawing instructions, continuous canvas editing with version history switching, and **Add to current chat** image/version return flow.
