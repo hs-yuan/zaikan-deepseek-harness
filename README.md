@@ -1,3 +1,5 @@
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
 # zaikan-deepseek-harness
 
 Image generation, editing, and interactive canvas plugin (**v1.2.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
