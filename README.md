@@ -2,14 +2,14 @@
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
-Image generation, editing, and interactive canvas plugin (**v1.2.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
+Image generation, editing, and interactive canvas plugin (**v1.3.1**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
 - **One-line npm install**: `dsh plugin --profile web add dsh-zaikan-image` ([npm](https://www.npmjs.com/package/dsh-zaikan-image))
 - **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
 - **Create an API key**: [zaikan.design/agent](https://zaikan.design/agent)
 - **Chinese guide**: [README.zh-CN.md](./README.zh-CN.md)
 
-## Features (v1.2.0)
+## Features (v1.3.1)
 
 - **Generate & edit images in chat** — quotes credits first, with desktop inline confirmation cards and web per-request confirmation dialogs
 - **Flexible approval modes** — choose per-request confirmation (default), session-only auto-submit, or global auto-submit with configurable expiration (default `300s`, range `1–86400s`)
@@ -42,10 +42,12 @@ dsh plugin --profile web add dsh-zaikan-image
 
 ### Updating an existing install
 
+For an npm installation in the web profile, run `dsh plugin --profile web add dsh-zaikan-image@latest`, then restart Harness. For a ZIP installation, follow the steps below.
+
 1. Check the plugin folder path under **Plugins → Installed → zaikan image → Source info**.
 2. Fully quit DeepSeek Harness and overwrite that folder with the new files (avoid nesting a second `dsh-zaikan-image/` directory).
 3. Restart Harness — no need to recreate your API key.
-4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.2.0`), active approval mode, and any pending request (free, no uploads, no tasks created).
+4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.3.1`), active approval mode, and any pending request (free, no uploads, no tasks created).
 
 ### CLI install
 
@@ -55,6 +57,16 @@ From the parent directory of `dsh-zaikan-image`:
 dsh plugin --profile web add ./dsh-zaikan-image
 ```
 
+## Choose an image model
+
+Open **Drawing → Change** beside the composer. Search by name or ID and choose **Apply to chat**. Your selection applies to quotes, new images and generative canvas edits in this main chat. Cleanup actions still use their dedicated tools. A model change invalidates pending review cards. Selecting a model never grants permission to spend credits.
+
+- `/zaikan-model list` shows available image models.
+- `/zaikan-model image/i19` pins GPT Image 2.6 Detail for this session.
+- `/zaikan-model default` lets the prompt choose the model again. New images default to GPT Image 2.6 if no model is specified.
+
+The host clears chat overrides when it unloads the session or restarts. Both installation methods include the interactive canvas. The plugin does not select the language model or generate videos.
+
 ## Approval modes & slash commands
 
 Default on first install is **ask every time** (`300s` timeout; expired requests cancel and never auto-submit).
@@ -62,9 +74,9 @@ Default on first install is **ask every time** (`300s` timeout; expired requests
 | Goal | Action |
 | --- | --- |
 | Confirm credits & inputs every time | Select **Ask every time** in plugin settings, or run `/zaikan-mode ask` for the current session |
-| Auto-submit only in this main session | Pick **Auto-submit for this session** beside the composer, or run `/zaikan-mode session` |
+| Auto-submit only in this main session | Choose **Drawing → Auto in this chat → Apply to chat**, or run `/zaikan-mode session` |
 | Auto-submit across all main sessions | Select **Auto-submit for all sessions** in plugin settings and save |
-| Reset this session to global default | Pick **Follow plugin default** beside the composer, or run `/zaikan-mode default` |
+| Reset this session to global default | Choose **Drawing → Use plugin settings → Apply to chat**, or run `/zaikan-mode default` |
 
 Other helpful commands:
 - `/zaikan-check` — show loaded version, approval mode, and pending confirmation details
@@ -75,6 +87,8 @@ Other helpful commands:
 
 ## Changelog
 
+- **v1.3.1** — Keep canvas controls clear of the desktop title bar when opening an image in chat. The canvas uses the full window in full-screen mode.
+- **v1.3.0** — Pick models per chat, see the active submission policy and open the bundled canvas directly from a result. Both installation methods include the same editor.
 - **v1.2.0** — Added session/global approval modes with expiration timeout, editable global & per-request drawing instructions, continuous canvas editing with version history switching, and **Add to current chat** image/version return flow.
 - **v1.1.2** — Fixed desktop confirmation card visibility using in-session quoting and local per-request verification (`/zaikan-check`, `/zaikan-manual`, `/zaikan-submit cancel`), binding session, account, quote, and attachments.
 - **v1.1.1** — Fixed full-permission Harness runs auto-rejecting system approval dialogs by switching to explicit per-request confirmation cards.

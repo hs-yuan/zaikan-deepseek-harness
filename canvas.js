@@ -51,7 +51,10 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
     const api = zaikan(key, signal);
     const { action, asset_id, base_version, image_path, use_last_image, layer_path, layer_asset_id, quote_only, ...options } = args;
     const opening = action === "open";
-    if (args.model_id !== undefined && !["chat_edit", "markup", "comment", "resize", "white_background"].includes(action)) {
+    const generative = ["chat_edit", "markup", "comment", "resize", "white_background"].includes(action);
+    const selected = generative && policy(agent.session).model;
+    if (selected) options.model_id = selected.model_id;
+    if (args.model_id !== undefined && !generative) {
       throw new Error("只有生成式画布修改可以指定生图模型。");
     }
     if (!Object.hasOwn(labels, action) || Object.keys(args).some(k => !Object.hasOwn(parameters.properties, k)) ||
@@ -68,6 +71,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
     if (opening && quote_only) return { status: "quoted", model_id: "Canvas", credits: 0 };
     const spec = { action, asset_id, base_version, ...options, ...(layer_asset_id && { [layerKey]: layer_asset_id }) };
     const quote = opening ? { credits: 0, base_version: 1 } : await api.canvas({ ...spec, mode: "quote" });
+    if (generative && selected !== policy(agent.session).model) throw Error("绘图模型已切换，请重新询价。");
     if (options.model_id && options.model_id !== quote.model_id) throw new Error("报价模型与所选模型不一致，请重新选择。");
     if (quote.model_id?.startsWith("image/")) spec.model_id = quote.model_id;
     if (quote_only) return quote;
@@ -80,7 +84,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
       return { status: "needs_input", message: "请在画布中补充遮罩、标注、指令或比例。请勿自行猜测选区。", canvas_url: quote.canvas_url };
     }
     const test = key.startsWith("im_test_");
-    const sources = (recent, overlay) => [asset_id ? asset_id + " v" + quote.base_version : image_path || recent,
+    const sources = (recent, overlay) => [selected?.name ?? options.model_id, asset_id ? asset_id + " v" + quote.base_version : image_path || recent,
       layer_path || layer_asset_id || (layer && overlay), options.ratio, options.instruction,
       ...(options.comments?.map(pin => pin.text) ?? [])].filter(Boolean).join(" · ");
     const credits = test ? 0 : quote.credits;
@@ -105,6 +109,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
         (next, snapshot) => run(args, next, undefined, undefined, snapshot), accepted);
       if (stopped) return stopped;
     }
+    if (generative && selected !== policy(agent.session).model) throw Error("绘图模型已切换，请重新询价。");
     const read = path => readReference(ctx, exec, { paths: path ? [path] : [], recent: path ? 0 : 1 }, 0);
     const upload = async (file, i) => (await api.upload(file.data, file.mime, i)).split("/").pop();
     if (layer) await ctx.attachments.validateImage({ data: layer.data, mediaType: layer.mime });
@@ -120,7 +125,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
     if (layer) spec[layerKey] = await upload(layer, 2);
     const job = await api.canvas({ ...spec, mode: "apply", base_version: quote.base_version, expected_credits: quote.credits });
     if (!taskId.test(job.task_id)) throw new Error("未取得任务编号，请核对再看任务中心，勿重新提交。");
-    return finish(ctx, api, job.task_id, test, signal);
+    return finish(ctx, api, job.task_id, test, signal, selected);
   }
 
   ctx.tools.register({
@@ -145,11 +150,11 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
         if (input.type === "review") {
           const { args, layer } = fromEditor(input);
           const modern = input.protocol === 2;
-          const { timeout, automatic } = policy(session);
+          const { timeout, automatic, model } = policy(session);
           const review = await run(args, exec, layer, { prepare: true, automatic: modern && automatic });
           if (review.status !== "review") return present(review);
           const expires = Date.now() + timeout;
-          const entry = { id: input.draft, args, layer, review: { ...review, expires }, expires };
+          const entry = { id: input.draft, args, layer, model, review: { ...review, expires }, expires };
           drafts.set(session, entry);
           setTimeout(() => { if (drafts.get(session) === entry) drafts.delete(session); }, timeout).unref();
           const reason = review.displayReason[input.lang === "en" ? "en" : "zh"];
@@ -160,6 +165,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
         if (!draft || draft.id !== input.draft || draft.expires <= Date.now()) throw new Error("画布报价已过期，请重新确认。");
         drafts.delete(session);
         if (input.type !== "confirm") return { kind: "success", text: "已取消，未提交。" };
+        if (draft.model !== policy(session).model) throw Error("绘图模型已切换，请重新核对报价。");
         const { args, layer, review } = draft;
         const result = await run(args, exec, layer, review);
         return present(result);
