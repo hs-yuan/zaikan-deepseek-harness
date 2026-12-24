@@ -120,7 +120,7 @@ export function zaikan(key, signal) {
     async models() {
       const data = await api("/v1/models", undefined, false);
       return data.models.filter(m => m.scope === "gen" && m.enabled).map(m => ({
-        model_id: m.id, name: m.nameZh, ratios: m.ratios, quality: m.qualityLevels,
+        model_id: m.id, name: m.nameZh, name_en: m.nameEn, ratios: m.ratios, quality: m.qualityLevels,
         max_references: m.maxReferenceImages,
         requires_reference: m.requiresReferenceImage ?? (m.id === "image/i03"),
         ...(m.supportsTransparentBg !== undefined && { transparent: m.supportsTransparentBg }),

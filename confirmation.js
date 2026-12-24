@@ -26,25 +26,9 @@ export function registerConfirmations(ctx, present, prefs) {
   const isManual = session => manual.get(session) ?? desktop;
   const pending = new WeakMap();
   const labels = { all: "所有会话自动提交", session: "仅本会话自动提交", ask: "每次确认" };
-  ctx.commands.register({
-    name: "zaikan-mode", description: "本会话提交策略 · session 自动，ask 逐次确认，default 跟随插件设置", recordInput: false,
-    handler({ agent, rawInput }) {
-      const session = agent.session;
-      const mode = rawInput.trim();
-      if (session.header?.origin === "subagent") return { kind: "error", text: messages.delegated };
-      if (mode && !["session", "ask", "default"].includes(mode)) {
-        return { kind: "error", text: "仅本会话自动上传和扣点用 /zaikan-mode session，逐次确认用 /zaikan-mode ask，跟随全局设置用 /zaikan-mode default。" };
-      }
-      if (mode) {
-        pending.delete(session);
-        manual.delete(session);
-        prefs.set(session, mode);
-      }
-      const policy = prefs.policy(session);
-      return { kind: "success", text: plugin + " · " + labels[policy.mode] +
-        (policy.automatic ? "。后续绘图或修改会直接上传所选素材并按报价扣点。发送 /zaikan-mode ask 恢复逐次确认。" :
-          "。确认有效期 " + policy.timeout / 1000 + " 秒。") };
-    },
+  prefs.register((session, modeChanged) => {
+    pending.delete(session);
+    if (modeChanged) manual.delete(session);
   });
   ctx.commands.register({
     name: "zaikan-check", description: "查看再看绘图版本和确认方式 · Check Zaikan", recordInput: false,
@@ -52,7 +36,7 @@ export function registerConfirmations(ctx, present, prefs) {
       const session = agent.session;
       const policy = prefs.policy(session);
       const mode = policy.automatic ? labels[policy.mode] : (isManual(session) ? "手动确认" : "会话确认") + " · " + policy.timeout / 1000 + " 秒";
-      const title = plugin + " · " + mode + " · 本地检查 0 点";
+      const title = plugin + " · " + (policy.model?.name || "按对话选择，默认 GPT Image 2.6") + " · " + mode + " · 本地检查 0 点";
       const draft = pending.get(session);
       if (!draft || Date.now() >= draft.expires) {
         return { kind: "success", text: title + "。没有待确认任务。发送 /zaikan-manual 开启手动确认。" };
@@ -66,9 +50,10 @@ export function registerConfirmations(ctx, present, prefs) {
   });
   ctx.commands.register({
     name: "zaikan-manual", description: "开启当前会话的绘图手动确认 · Enable manual review", recordInput: false,
-    handler({ agent }) {
+    async handler({ agent }) {
       const session = agent.session;
-      prefs.set(session, "ask");
+      if (session.header?.origin === "subagent") return {kind:"error",text:messages.delegated};
+      await prefs.manual(agent);
       manual.set(session, true);
       if (pending.has(session)) return { kind: "success", text: plugin + " · 已开启手动确认。发送 /zaikan-check 查看待确认请求。" };
       return { kind: "success", text: plugin + " · 已开启手动确认。请发起新的绘图请求，在对话下方核对报价并点击确认。旧请求不会重试。" };

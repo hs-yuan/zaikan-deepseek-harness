@@ -14,7 +14,7 @@ const parameters = {
     action: { type: "string", enum: ["generate", "quote", "models", "status", "balance", "assets"],
       description: "generate (default) quotes and follows the user's submission policy. quote, models, balance and assets are read-only. status resumes by task_id." },
     prompt: { type: "string", description: "Required for generate. Up to 2000 characters. For edits describe changes and what to preserve. Keep any literal text exact." },
-    model_id: { type: "string", description: "Public Zaikan image model. Default image/i17 (GPT Image 2.6). Use models for other choices." },
+    model_id: { type: "string", description: "Public Zaikan image model. The chat’s pinned drawing model takes priority. Otherwise defaults to image/i17 (GPT Image 2.6). Use models for other choices." },
     ratio: { type: "string", description: "Supported aspect ratio such as 1:1, 16:9, 9:16 or auto." },
     quality: { type: "string", enum: ["1k", "2k", "4k"], description: "Default 1k. Check model support for 2k and 4k." },
     transparent_background: { type: "boolean", description: "Request PNG with native transparency." },
@@ -66,7 +66,7 @@ async function readReference(ctx, exec, refs, index) {
   return { data, mime };
 }
 
-async function finish(ctx, api, id, test, signal) {
+async function finish(ctx, api, id, test, signal, model) {
   const base = { task_id: id, test };
   let task;
   try {
@@ -76,6 +76,10 @@ async function finish(ctx, api, id, test, signal) {
     return { ...base, status: "unknown", message: "进度暂不可用，请用原任务编号查询，勿重复提交。" };
   }
   const result = { ...base, model_id: task.modelId, status: task.status, credits: task.creditsHeld ?? 0 };
+  if (model && task.modelId === model.model_id) {
+    result.model_name = model.name;
+    result.model_name_en = model.name_en;
+  }
   if (["queued", "processing"].includes(task.status)) {
     return { ...result, message: "任务进行中，用 action=status 和 task_id 继续查询，勿重新生成。" };
   }
@@ -114,7 +118,7 @@ async function finish(ctx, api, id, test, signal) {
   return result;
 }
 
-async function execute(ctx, args, exec, confirm, accepted) {
+async function execute(ctx, args, exec, confirm, policy, accepted) {
   const { agent, signal, callId } = exec;
   const action = args.action ?? (args.task_id ? "status" : "generate");
   if (!["generate", "quote", "models", "status", "balance", "assets"].includes(action) ||
@@ -163,8 +167,10 @@ async function execute(ctx, args, exec, confirm, accepted) {
   }
   if (args.task_id !== undefined) throw new Error("已有任务请用 status 查询。");
   const refs = references(args);
+  const selected = agent && policy(agent.session).model;
   const models = await api.models();
-  const model = models.find(m => m.model_id === (args.model_id ?? "image/i17"));
+  const model = models.find(m => m.model_id === (selected?.model_id ?? args.model_id ?? "image/i17"));
+  if (!model && selected) throw new Error("本会话选定的模型暂不可用，点「绘图」换一个模型。未自动切换或扣点。");
   if (!model) throw new Error("该绘图模型暂不可用，请用 models 查询可用模型。");
   const ratio = args.ratio ?? (model.ratios.includes("auto") ? "auto" : "1:1");
   const quality = args.quality ?? "1k";
@@ -181,6 +187,7 @@ async function execute(ctx, args, exec, confirm, accepted) {
     reference_images: refs.count, reference_source: "platform", ...(transparent && { format: "png" }),
   };
   const credits = await api.quote(spec);
+  if (agent && selected !== policy(agent.session).model) throw Error("绘图模型已切换，请重新询价。");
   if (action === "quote") return { status: "quoted", ...spec, credits };
   if (!agent) throw new Error("请从 DeepSeek Harness 会话中调用绘图。");
 
@@ -201,17 +208,18 @@ async function execute(ctx, args, exec, confirm, accepted) {
     const displayReason = describe(prompt);
     const stopped = await confirm({ agent, toolName, callId, reason: zh, displayReason, signal },
       { key, spec, credits: test ? 0 : credits, recent: refs.recent },
-      (next, snapshot, replacement) => execute(ctx, replacement ? { ...args, prompt: replacement } : args, next, confirm, snapshot),
+      (next, snapshot, replacement) => execute(ctx, replacement ? { ...args, prompt: replacement } : args, next, confirm, policy, snapshot),
       accepted, { prompt, describe, summary: { zh, en } });
     if (stopped) return stopped;
   }
+  if (selected !== policy(agent.session).model) throw Error("绘图模型已切换，原确认已失效。请重新询价。");
   const urls = refs.ids.map(assetUrl);
   for (let i = 0; i < refs.paths.length + refs.recent; i++) {
     const { data, mime } = await readReference(ctx, exec, refs, i);
     urls.push(await api.upload(data, mime, i + 1));
   }
   const id = await api.create(spec, args.prompt.trim(), urls, credits);
-  return finish(ctx, api, id, test, signal);
+  return finish(ctx, api, id, test, signal, model);
 }
 
 function render(_args, result) {
@@ -225,8 +233,8 @@ function render(_args, result) {
 // command/done and render them through the public commandview slot.
 function present(result) {
   if (result.status !== "succeeded") return { kind: "error", text: [result.message, result.task_id].filter(Boolean).join(" ") };
-  const { status, asset_id, version, model_id, credits, image, task_id, test, canvas_url, message } = result;
-  return { kind: "success", text: JSON.stringify({ status, asset_id, version, model_id, credits, image, task_id, test, canvas_url, message }) };
+  const { status, asset_id, version, model_id, model_name, model_name_en, credits, image, task_id, test, canvas_url, message } = result;
+  return { kind: "success", text: JSON.stringify({ status, asset_id, version, model_id, model_name, model_name_en, credits, image, task_id, test, canvas_url, message }) };
 }
 
 export function apply(ctx, config) {
@@ -241,6 +249,6 @@ export function apply(ctx, config) {
       schema: { type: "object", additionalProperties: true },
       render,
     },
-    execute: (args, exec) => execute(ctx, structuredClone(args), exec, confirm),
+    execute: (args, exec) => execute(ctx, structuredClone(args), exec, confirm, prefs.policy),
   });
 }
