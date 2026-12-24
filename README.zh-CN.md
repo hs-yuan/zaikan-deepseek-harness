@@ -1,5 +1,7 @@
 # 再看绘图（v1.2.0）
 
+[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
+
 > English guide: [README.md](./README.md) · npm 包：[dsh-zaikan-image](https://www.npmjs.com/package/dsh-zaikan-image)
 
 **方式一：npm 一行安装（推荐）**

@@ -1,5 +1,7 @@
 # zaikan-deepseek-harness
 
+[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
+
 Image generation, editing, and interactive canvas plugin (**v1.2.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
 - **One-line npm install**: `dsh plugin --profile web add dsh-zaikan-image` ([npm](https://www.npmjs.com/package/dsh-zaikan-image))
