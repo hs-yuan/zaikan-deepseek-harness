@@ -1,0 +1,66 @@
+{
+  "name": "dsh-zaikan-image",
+  "version": "1.2.0",
+  "type": "module",
+  "description": "Generate and edit images in DeepSeek Harness with a Zaikan API key.",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "zaikan.js",
+    "client.js",
+    "canvas.js",
+    "confirmation.js",
+    "config.js",
+    "preferences.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-tool",
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-api-session-controller"
+      ]
+    }
+  },
+  "license": "MIT",
+  "homepage": "https://zaikan.design/agent",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hs-yuan/zaikan-deepseek-harness.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hs-yuan/zaikan-deepseek-harness/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "ai-image",
+    "image-editing",
+    "canvas",
+    "zaikan"
+  ]
+}
