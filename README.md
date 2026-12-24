@@ -2,6 +2,7 @@
 
 Image generation, editing, and interactive canvas plugin (**v1.2.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
+- **One-line npm install**: `dsh plugin --profile web add dsh-zaikan-image` ([npm](https://www.npmjs.com/package/dsh-zaikan-image))
 - **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
 - **Create an API key**: [zaikan.design/agent](https://zaikan.design/agent)
 - **Chinese guide**: [README.zh-CN.md](./README.zh-CN.md)
@@ -19,8 +20,19 @@ Image generation, editing, and interactive canvas plugin (**v1.2.0**) for **Deep
 
 ## Install
 
+### Option 1: Install from npm (recommended)
+
+```sh
+dsh plugin --profile web add dsh-zaikan-image
+```
+
+### Option 2: Install from packaged zip
+
 1. Download and unzip [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip).
 2. In DeepSeek Harness, open **Plugins → Add plugin** and select the extracted `dsh-zaikan-image` folder (keep the folder on disk; it should directly contain `package.json` and `cordis.patch.yml`).
+
+### Configure API key
+
 3. Create an API key at [zaikan.design/agent](https://zaikan.design/agent):
    - Enable **`gen`** for image generation, markup, and annotations.
    - Enable **`clean`** if you also use background removal, erase, upscale, or cleanup tools.

@@ -1,6 +1,14 @@
 # 再看绘图（v1.2.0）
 
-> English guide: [README.md](./README.md)
+> English guide: [README.md](./README.md) · npm 包：[dsh-zaikan-image](https://www.npmjs.com/package/dsh-zaikan-image)
+
+**方式一：npm 一行安装（推荐）**
+
+```sh
+dsh plugin --profile web add dsh-zaikan-image
+```
+
+**方式二：下载压缩包安装**
 
 [下载最新版 ZIP](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)，解压到固定位置。在 DeepSeek Harness 的「插件 → 添加插件」中选择解压后的 `dsh-zaikan-image` 文件夹。目录内应直接包含 `package.json` 和 `cordis.patch.yml`。安装后请保留此目录。如果提示重启，重启当前配置并新建会话。
 
@@ -89,3 +97,5 @@ dsh plugin --profile web add ./dsh-zaikan-image
 ```
 
 卸载可在插件页先移除保存的密钥，再卸载插件。如需彻底停用密钥，在再看 Agent 页面禁用或删除对应密钥。
+
+This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
