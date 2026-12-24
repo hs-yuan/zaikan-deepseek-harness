@@ -22,6 +22,8 @@ Image generation, editing, and interactive canvas plugin (**v1.3.1**) for **Deep
 
 ## Install
 
+![Install zaikan image in DeepSeek Harness](./assets/install-cli-en.png)
+
 ### Option 1: Install from npm (recommended)
 
 ```sh
@@ -39,6 +41,8 @@ dsh plugin --profile web add dsh-zaikan-image
    - Enable **`gen`** for image generation, markup, and annotations.
    - Enable **`clean`** if you also use background removal, erase, upscale, or cleanup tools.
 4. Save the key under **Plugins → zaikan image** (or set `ZAIKAN_API_KEY` before launch). Never paste your key into chat prompts.
+
+![Download plugin and create API key at zaikan.design/agent](./assets/install-agent-page.png)
 
 ### Updating an existing install
 
@@ -66,6 +70,28 @@ Open **Drawing → Change** beside the composer. Search by name or ID and choose
 - `/zaikan-model default` lets the prompt choose the model again. New images default to GPT Image 2.6 if no model is specified.
 
 The host clears chat overrides when it unloads the session or restarts. Both installation methods include the interactive canvas. The plugin does not select the language model or generate videos.
+
+| Per-chat model picker | Drawing settings & approval mode |
+| :---: | :---: |
+| ![Per-chat model picker](./assets/usage-models.png) | ![Drawing settings and approval mode](./assets/usage-settings.png) |
+
+## Usage & Interactive Canvas
+
+### Generated result card in chat
+
+Ask in chat to generate or edit an image. Once finished, the card shows the model, version, and credits charged, with quick actions to open the interactive canvas, send the image back to the current chat, or save a preview.
+
+![In-chat generated result card](./assets/usage-result.png)
+
+### Interactive canvas & version history (v1.3.1)
+
+Click **Open canvas** (or the preview image) to annotate, add numbered pins, remove backgrounds, brush-erase, change aspect ratios, or run follow-up edits while preserving version history.
+
+![Interactive canvas in DeepSeek Harness desktop v1.3.1](./assets/usage-canvas.png)
+
+<p align="center">
+  <img src="./assets/usage-canvas-versions.png" alt="Compact canvas showing version history 4/4 and saved status" width="320" />
+</p>
 
 ## Approval modes & slash commands
 

@@ -4,6 +4,8 @@
 
 > English guide: [README.md](./README.md) · npm 包：[dsh-zaikan-image](https://www.npmjs.com/package/dsh-zaikan-image)
 
+![在 DeepSeek Harness 中安装再看绘图插件](./assets/install-cli-zh.png)
+
 **方式一：npm 一行安装（推荐）**
 
 ```sh
@@ -17,6 +19,8 @@ dsh plugin --profile web add dsh-zaikan-image
 1. 在[再看 Agent 页面](https://zaikan.design/agent)创建 API Key。绘图、标注和批注勾选「生成」。移除背景、擦除、变清晰等还需勾选「清理」。
 2. 打开「插件 → 再看绘图」，填写密钥并保存。也可在启动 Harness 前设置环境变量 `ZAIKAN_API_KEY`。请勿将密钥发给模型。若在测试时使用 `im_test_` 密钥，网站返回模拟 SVG，正式绘图使用 `im_live_` 密钥。
 3. 直接说「用再看画一张 16:9 的山间小站海报，标题写『下一站，春天』」。在主对话核对模型、点数、指令和素材。桌面版默认在对话下方点「确认提交」，网页版默认在确认框里选「确认本次」再点「提交」。每次只授权一笔。要先看价格，可说「只查询这张图需要多少点」。
+
+![再看 Agent 页面下载插件与创建 API Key](./assets/install-agent-page.png)
 
 ## 更新与版本检查
 
@@ -37,6 +41,10 @@ dsh plugin --profile web add dsh-zaikan-image
 - 固定模型后，本会话的询价、生图、对话改图、批注、标注、调整比例和白底都优先用该模型。移除背景、擦除等仍用专用工具。模型不支持当前要求时会停止，保留原来的选择。切换后请重新询价，旧确认卡会失效。
 - 也可以在主会话单独发送 `/zaikan-model list` 查可用模型，发送 `/zaikan-model image/i19` 选择 GPT Image 2.6 精绘版，或发送 `/zaikan-model default` 恢复按对话选择。
 - 本会话的模型和提交方式在宿主卸载会话或重启后重置。绘图模型不会改变 Harness 的聊天模型。
+
+| 按会话选择绘图模型 | 绘图设置与提交方式 |
+| :---: | :---: |
+| ![按会话选择绘图模型](./assets/usage-models.png) | ![绘图设置与提交方式](./assets/usage-settings.png) |
 
 ## 选择提交方式
 
@@ -69,6 +77,14 @@ dsh plugin --profile web add dsh-zaikan-image
 ## 打开画布
 
 点成图预览或「打开画布」。也可以附图后说「用再看画布打开这张图」。下方输入修改要求，按回车或点发送。完成后画布保持打开并切到新版本，下一次修改接着这个版本进行。点顶部版本记录或左右箭头，选择本次打开画布期间的旧版再改，不覆盖原图。重新打开时从所点击的那版开始。点「网站画布」可登录同一账号查看作品。
+
+![会话中的成图结果卡片](./assets/usage-result.png)
+
+![DeepSeek Harness v1.3.1 桌面端交互画布](./assets/usage-canvas.png)
+
+<p align="center">
+  <img src="./assets/usage-canvas-versions.png" alt="窄屏画布与版本历史 4/4 保存状态" width="320" />
+</p>
 
 ### 把图片发回当前 Agent
 
