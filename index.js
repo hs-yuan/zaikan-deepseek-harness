@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { assetId, assetUrl, maxInput, taskId, zaikan } from "./zaikan.js";
 import { registerCanvas } from "./canvas.js";
 import { registerConfirmations } from "./confirmation.js";
@@ -11,17 +12,17 @@ const toolName = "zaikan_image";
 const parameters = {
   type: "object", additionalProperties: false,
   properties: {
-    action: { type: "string", enum: ["generate", "quote", "models", "status", "balance", "assets"],
-      description: "generate (default) quotes and follows the user's submission policy. quote, models, balance and assets are read-only. status resumes by task_id." },
+    action: { type: "string", enum: ["generate", "quote", "models", "status", "balance", "assets", "optimize", "diagnose"],
+      description: "generate (default) quotes and follows the user's submission policy. quote, models, balance and assets are read-only. status resumes by task_id. optimize returns a draft only, using current user message thumbnails automatically (0 for text only). diagnose checks an existing task before a remake." },
     prompt: { type: "string", description: "Required for generate. Up to 2000 characters. For edits describe changes and what to preserve. Keep any literal text exact." },
     model_id: { type: "string", description: "Public Zaikan image model. The chat’s pinned drawing model takes priority. Otherwise defaults to image/i17 (GPT Image 2.6). Use models for other choices." },
     ratio: { type: "string", description: "Supported aspect ratio such as 1:1, 16:9, 9:16 or auto." },
     quality: { type: "string", enum: ["1k", "2k", "4k"], description: "Default 1k. Check model support for 2k and 4k." },
     transparent_background: { type: "boolean", description: "Request PNG with native transparency." },
     referenced_image_paths: { type: "array", items: { type: "string" }, description: "User-selected PNG, JPEG or WebP paths inside this workspace, in order." },
-    num_last_images_to_include: { type: "integer", description: "Use the most recent 1–5 images from this chat, oldest first. Omit for new images." },
+    num_last_images_to_include: { type: "integer", description: "Use the most recent 1–5 images from this chat, oldest first. Omit for new images. For optimize only, omit to read current attachments or pass 0 for text only." },
     reference_asset_ids: { type: "array", items: { type: "string" }, description: "Reuse Zaikan ast_ IDs, e.g. to edit a prior result without uploading again." },
-    task_id: { type: "string", description: "Existing tsk_ ID, for status only." },
+    task_id: { type: "string", description: "Existing tsk_ ID for status or diagnose." },
     limit: { type: "integer", minimum: 1, maximum: 20, description: "Max recent assets to list when action=assets (default 8)." },
   },
 };
@@ -37,6 +38,35 @@ function references(args) {
     throw new Error("参考图请选一种来源。使用工作区路径、最近 1–5 张对话图片，或再看资产编号。");
   }
   return { paths, ids, recent, count: paths.length + ids.length + recent };
+}
+
+// Prompt previews do not open local paths, follow URLs, or scan previous
+// attachments. Only the user's current message can supply inline thumbnails.
+function currentPromptImages(agent, refs, requested) {
+  if (!agent || agent.session.header?.origin === "subagent" || refs.ids.length || refs.paths.length || requested === 0) return [];
+  const last = agent.session.deriveMessages?.().findLast(m => m.role === "user");
+  if (!last || last.source?.kind !== "user" || !Array.isArray(last.content)) return [];
+  const images = last.content.filter(b => b.type === "image" && b.attachment?.attachmentId).map(b => b.attachment);
+  if (refs.recent > images.length) return [];
+  return refs.recent ? images.slice(-refs.recent) : images;
+}
+
+async function promptThumbnails(ctx, images, signal) {
+  if (!images.length || typeof ctx.attachments?.readImageRequest !== "function") return;
+  const visuals = [];
+  const maxBytes = 190000;
+  for (const ref of images.slice(0, 4)) {
+    // Force re-encoding even when the original already fits the pixel cap.
+    const side = Math.min(512, Math.max(ref.width,ref.height) - 1);
+    if (!Number.isInteger(side) || side < 1) throw Error("图片尺寸无效，请重新附图。");
+    const thumb = await ctx.attachments.readImageRequest(ref, {width:side, height:side, maxBytes}, signal);
+    if (!["image/png","image/jpeg","image/webp"].includes(thumb.mediaType) ||
+        thumb.width > side || thumb.height > side || !thumb.data?.byteLength || thumb.data.byteLength > maxBytes)
+      throw Error("缩略图无法读取，请在画布打开图片后再优化。");
+    visuals.push({role:"image",index:visuals.length + 1,
+      data:"data:" + thumb.mediaType + ";base64," + Buffer.from(thumb.data).toString("base64")});
+  }
+  return visuals;
 }
 
 async function readReference(ctx, exec, refs, index) {
@@ -121,10 +151,10 @@ async function finish(ctx, api, id, test, signal, model) {
 async function execute(ctx, args, exec, confirm, policy, accepted) {
   const { agent, signal, callId } = exec;
   const action = args.action ?? (args.task_id ? "status" : "generate");
-  if (!["generate", "quote", "models", "status", "balance", "assets"].includes(action) ||
+  if (!["generate", "quote", "models", "status", "balance", "assets", "optimize", "diagnose"].includes(action) ||
       Object.keys(args).some(k => !Object.hasOwn(parameters.properties, k))) throw new Error("不支持的绘图参数。");
   if (action === "models") return { models: await zaikan(null, signal).models() };
-  if (action === "generate" && (typeof args.prompt !== "string" || !args.prompt.trim() || args.prompt.length > 2000)) {
+  if (["generate", "optimize"].includes(action) && (typeof args.prompt !== "string" || !args.prompt.trim() || args.prompt.length > 2000)) {
     throw new Error("请提供 1–2000 字的绘图或修改指令。");
   }
   const key = action === "quote" ? null : (await ctx.credentials.resolve("ZAIKAN_API_KEY"))?.value?.trim();
@@ -161,12 +191,19 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
     }));
     return { status: "assets", items, total: items.length };
   }
+  if (action === "diagnose") {
+    if (!taskId.test(args.task_id ?? "")) throw new Error("请提供原任务编号。");
+    const result = await api.mcp("diagnose_task",{task_id:args.task_id});
+    return { ...result, status:"diagnosis", message:[result.message,result.studioUrl].filter(Boolean).join(" ") };
+  }
   if (action === "status") {
     if (typeof args.task_id !== "string" || !taskId.test(args.task_id)) throw new Error("请提供原任务编号。");
     return finish(ctx, api, args.task_id, test, signal);
   }
   if (args.task_id !== undefined) throw new Error("已有任务请用 status 查询。");
   const refs = references(args);
+  const previews = action === "optimize" ? currentPromptImages(agent,refs,args.num_last_images_to_include) : [];
+  if (previews.length) refs.count = previews.length;
   const selected = agent && policy(agent.session).model;
   const models = await api.models();
   const model = models.find(m => m.model_id === (selected?.model_id ?? args.model_id ?? "image/i17"));
@@ -186,6 +223,27 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
     model_id: model.model_id, aspect_ratio: ratio, quality, transparent,
     reference_images: refs.count, reference_source: "platform", ...(transparent && { format: "png" }),
   };
+  if (action==="optimize") {
+    if(!agent) throw Error("请在主会话中使用提示词优化。");
+    const model_id=model.model_id;
+    const price=await api.mcp("optimize_prompt",{mode:"quote",model_id});
+    if(!price.enabled || !Number.isInteger(price.credits) || price.credits<0) throw Error("提示词优化暂不可用。");
+    if(price.credits || accepted) {
+      const reason="仅预览优化结果 · "+price.credits+" 点。不会生成图片。";
+      const displayReason={zh:reason,en:"Prompt preview only · "+price.credits+" credits. No image generation."};
+      const stopped=await confirm({agent,toolName,callId,reason,displayReason,signal},
+        {key,spec:{...spec,action,prompt:args.prompt,images:previews.map(ref=>ref.attachmentId)},credits:price.credits,recent:0},
+        (next,snapshot)=>execute(ctx,args,next,confirm,policy,snapshot),accepted);
+      if(stopped)return stopped;
+    }
+    if(selected!==policy(agent.session).model) throw Error("模型已切换，请重新优化。");
+    const visuals=await promptThumbnails(ctx,previews,signal);
+    const draft=await api.mcp("optimize_prompt",{mode:"preview",model_id,prompt:args.prompt,aspect_ratio:ratio,
+      reference_images:refs.count,visuals,expected_credits:price.credits,idempotency_key:"dsh-"+randomUUID()});
+    const note = draft.imagesRead ? "\n已参考本轮 " + draft.imagesRead + " / " + refs.count + " 张缩略图。" :
+      refs.count ? "\n仅参考文字与素材数量。如需识图，请在本条消息附图或在画布点魔法棒。" : "";
+    return {...draft,status:"prompt_preview",message:draft.prompt+note};
+  }
   const credits = await api.quote(spec);
   if (agent && selected !== policy(agent.session).model) throw Error("绘图模型已切换，请重新询价。");
   if (action === "quote") return { status: "quoted", ...spec, credits };
@@ -243,7 +301,7 @@ export function apply(ctx, config) {
   registerCanvas(ctx, { finish, readReference, render, present, confirm, policy: prefs.policy });
   ctx.tools.register({
     name: toolName,
-    description: "用再看画图、生成透明 PNG、根据参考图继续编辑，或查询余额/最近作品/可用模型。Generate or edit one image in chat, quote prices, list models, check wallet balance, or list recent assets. For edits choose one source, preferring the previous asset ID for full resolution. Never resubmit an existing task, use status instead. Never ask for a key in chat.",
+    description: "用再看画图、生成透明 PNG、根据参考图继续编辑，或查询余额/最近作品/可用模型。只优化时 action=optimize 返回文字草稿，失败后先用 diagnose 查任务及补发结果。Generate or edit one image in chat, quote prices, list models, check wallet balance, or list recent assets. For edits choose one source, preferring the previous asset ID for full resolution. Never resubmit an existing task, use status instead. Never ask for a key in chat.",
     parameters,
     output: {
       schema: { type: "object", additionalProperties: true },

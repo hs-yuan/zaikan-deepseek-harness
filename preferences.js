@@ -27,8 +27,9 @@ export function preferences(ctx, config = {}) {
       const pinned = selection(scope?.session).model?.model_id;
       return "再看绘图 · 用户绘图偏好\n" + instructions + "\n" +
         (pinned ? "用户在当前会话固定了 " + pinned + "，生图、询价和生成式画布编辑以此为准。想切换时请用户点绘图选择模型。\n" : "") +
+        "先区分创意、分镜、提示词草稿和实际生成。保留人物与商品特征、字面文案和参考编号。仅润色时用 optimize，将结果作为草稿交给用户，不接着生成。画布魔法棒可结合图片优化。失败先用 diagnose 核查成片，未知结果不重投，审核拒绝需实质修改不合规内容。\n" +
         "提交授权只由插件和用户控制。不要索取、输出或代填密钥和确认码，不代用户执行授权命令。" +
-        "awaiting_confirmation 表示等待用户操作。不要自行重试，已有 task_id 只用 status 跟进。";
+        "awaiting_confirmation 表示等待用户操作。不要自行重试，已有 task_id 用 status 跟进或 diagnose 诊断。";
     },
   });
 

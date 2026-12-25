@@ -147,6 +147,20 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
         const session = exec.agent.session;
         if (session.header?.origin === "subagent") throw new Error("请在主会话中使用画布。");
         if (typeof input.draft !== "string" || !/^[\w-]{8,64}$/.test(input.draft)) throw new Error("请从图片下方打开画布。");
+        if (input.type === "prompt-price" || input.type === "prompt-preview") {
+          const key=(await ctx.credentials.resolve("ZAIKAN_API_KEY"))?.value?.trim();
+          if(!/^im_(live|test)_[\w-]+$/.test(key ?? "")) throw Error("请在插件设置中保存再看 API Key。");
+          const selected=policy(session).model;
+          const model_id=selected?.model_id || (/^image\/i\d+$/.test(input.model_id) ? input.model_id : "image/i17");
+          const preview=input.type==="prompt-preview";
+          if(preview && model_id!==input.model_id) throw Error("模型已切换，请重新打开画布。");
+          const result=await zaikan(key,exec.signal).mcp("optimize_prompt",preview?{
+            mode:"preview",model_id,edit:true,aspect_ratio:"source",prompt:input.prompt,
+            reference_images:input.visuals?.length===2?2:1,visuals:input.visuals,
+            expected_credits:input.expected_credits,idempotency_key:"canvas-"+input.draft,
+          }:{mode:"quote",model_id,edit:true});
+          return {kind:"success",text:JSON.stringify({...result,model_id})};
+        }
         if (input.type === "review") {
           const { args, layer } = fromEditor(input);
           const modern = input.protocol === 2;

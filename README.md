@@ -2,14 +2,17 @@
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
-Image generation, editing, and interactive canvas plugin (**v1.3.2**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
+Image generation, editing, and interactive canvas plugin (**v1.4.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
 - **One-line npm install**: `dsh plugin --profile web add dsh-zaikan-image` ([npm](https://www.npmjs.com/package/dsh-zaikan-image))
 - **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
 - **Create an API key**: [zaikan.design/agent](https://zaikan.design/agent)
 - **Chinese guide**: [README.zh-CN.md](./README.zh-CN.md)
 
-## Features (v1.3.2)
+## Features (v1.4.0)
+
+- **Visual prompt previews** use up to four thumbnails from the current message or canvas. You can edit a draft before generating.
+- **Task diagnosis** checks whether an output is already available and suggests a next step without submitting again.
 
 - **Generate & edit images in chat** — quotes credits first, with desktop inline confirmation cards and web per-request confirmation dialogs
 - **Flexible approval modes** — choose per-request confirmation (default), session-only auto-submit, or global auto-submit with configurable expiration (default `300s`, range `1–86400s`)
@@ -51,7 +54,7 @@ For an npm installation in the web profile, run `dsh plugin --profile web add ds
 1. Check the plugin folder path under **Plugins → Installed → zaikan image → Source info**.
 2. Fully quit DeepSeek Harness and overwrite that folder with the new files (avoid nesting a second `dsh-zaikan-image/` directory).
 3. Restart Harness — no need to recreate your API key.
-4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.3.2`), active approval mode, and any pending request (free, no uploads, no tasks created).
+4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.4.0`), active approval mode, and any pending request (free, no uploads, no tasks created).
 
 ### CLI install
 
@@ -76,6 +79,16 @@ The host clears chat overrides when it unloads the session or restarts. Both ins
 | ![Per-chat model picker](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-models.png) | ![Drawing settings and approval mode](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-settings.png) |
 
 ## Usage & Interactive Canvas
+
+### Refine a prompt before drawing
+
+Attach an image and ask “Refine this prompt for a product photo. Keep the label and just show me the draft.” The plugin follows the model selected for the chat. It sends up to four thumbnails from your current message, each at most 512 pixels per side. Files on disk and earlier messages are excluded from automatic previews. Ask for “text only, ignore the images” to skip them.
+
+On the canvas, enter the edit and click the wand. The preview uses the current version and any guide image. Review the text, apply it or undo it. Check the quoted credits for optimization. Generating the image is a separate action.
+
+### Check a failed task
+
+Ask “Check my task tsk_… before trying again” with the original ID. Open recovered results directly. If the outcome is uncertain, check again later. When a draft can be restored, review the settings and new quote before submitting.
 
 ### Generated result card in chat
 
@@ -112,6 +125,8 @@ Other helpful commands:
 > Auto-submit immediately uploads selected images/layers and charges credits according to the live quote. Set a daily spending cap on your API key first.
 
 ## Changelog
+
+- **v1.4.0** adds visual prompt previews in chat and on the canvas, plus task diagnosis and recovery guidance.
 
 - **v1.3.2** — Added `dsh-plugin.org` listing badge plus installation, model picker, approval settings, chat result, and canvas screenshots to the English and Chinese READMEs using absolute GitHub raw URLs for npm rendering.
 - **v1.3.1** — Keep canvas controls clear of the desktop title bar when opening an image in chat. The canvas uses the full window in full-screen mode.
