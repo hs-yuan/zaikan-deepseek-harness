@@ -1,4 +1,6 @@
-import { assetId, maxInput, taskId, zaikan } from "./zaikan.js";
+import { assetId, credential, maxInput, rememberImage, seenVersions, UnknownSubmission, zaikan } from "./zaikan.js";
+import { sessionDrafts } from "./board.js";
+import { unresolved } from "./generation.js";
 import { createHash } from "node:crypto";
 
 const labels = {
@@ -12,9 +14,9 @@ const parameters = {
     action: { type: "string", enum: Object.keys(labels), description: "open imports a workspace or chat image for manual editing. Other actions save a new version." },
     model_id: { type: "string", description: "Selected public image model for chat_edit, markup, comment, resize or white_background. Omit to keep the source model." },
     asset_id: { type: "string", description: "Zaikan ast_ image ID. Prefer this for existing results." },
-    base_version: { type: "integer", minimum: 1, description: "Version to edit. Defaults to latest." },
+    base_version: { type: "integer", minimum: 1, description: "Exact version to edit. Always include it for a previous result." },
     image_path: { type: "string", description: "Workspace image path instead of asset_id." },
-    use_last_image: { type: "boolean", description: "Use the latest chat attachment instead of a path or asset ID." },
+    use_last_image: { type: "boolean", description: "Use an image from the latest user message only. Earlier images require an asset ID and version." },
     instruction: { type: "string", maxLength: 500, description: "Instructions for chat_edit or markup." },
     comments: { type: "array", maxItems: 10, items: { type: "object", additionalProperties: false, required: ["x", "y", "text"],
       properties: { x: { type: "number", minimum: 0, maximum: 1 }, y: { type: "number", minimum: 0, maximum: 1 }, text: { type: "string", maxLength: 200 } } } },
@@ -46,9 +48,15 @@ function fromEditor(input) {
 export function registerCanvas(ctx, { readReference, finish, render, present, confirm, policy }) {
   async function run(args, exec, layer, visual, accepted) {
     const { agent, signal, callId } = exec;
-    const key = (await ctx.credentials.resolve("ZAIKAN_API_KEY"))?.value?.trim();
-    if (!/^im_(live|test)_[\w-]+$/.test(key ?? "")) throw new Error("请在插件设置中保存再看 API Key。");
+    if (!agent?.session || agent.session.header?.origin === "subagent") throw Error("请在主会话中使用画布。");
+    const key = await credential(ctx);
     const api = zaikan(key, signal);
+    const seen = seenVersions(agent.session,key);
+    if (args.asset_id && args.base_version === undefined) {
+      const version = seen.get(args.asset_id);
+      if (!version) throw Error("无法确定素材版本。请指定 base_version 或先查询最近作品。");
+      args = {...args,base_version:version};
+    }
     const { action, asset_id, base_version, image_path, use_last_image, layer_path, layer_asset_id, quote_only, ...options } = args;
     const opening = action === "open";
     const generative = ["chat_edit", "markup", "comment", "resize", "white_background"].includes(action);
@@ -62,12 +70,12 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
         [layer, layer_path, layer_asset_id].filter(Boolean).length > 1 ||
         (asset_id && !assetId.test(asset_id)) || (layer_asset_id && !assetId.test(layer_asset_id)) ||
         (base_version !== undefined && (!asset_id || !Number.isInteger(base_version) || base_version < 1))) {
-      throw new Error("画布需要一张图。请选择再看作品、工作目录内图片或最近一张对话图片。");
+      throw new Error("画布需要一张图。请选择再看作品、工作目录内图片或本条消息的附图。");
     }
     const hasLayer = layer || layer_path || layer_asset_id;
     const layerKey = action === "erase" ? "mask_asset_id" : "markup_asset_id";
     if (hasLayer && !["erase", "markup", "comment"].includes(action)) throw new Error("此操作不接受额外图层。");
-    if (opening && asset_id) return { status: "open", asset_id, message: "https://zaikan.design/studio?edit=" + asset_id + (base_version ? "&version=" + base_version : "") };
+    if (opening && asset_id) return { status: "open", asset_id, version:base_version,kind:"image",message: "https://www.zaikan.design/studio?edit=" + asset_id + (base_version ? "&version=" + base_version : "") };
     if (opening && quote_only) return { status: "quoted", model_id: "Canvas", credits: 0 };
     const spec = { action, asset_id, base_version, ...options, ...(layer_asset_id && { [layerKey]: layer_asset_id }) };
     const quote = opening ? { credits: 0, base_version: 1 } : await api.canvas({ ...spec, mode: "quote" });
@@ -89,9 +97,9 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
       ...(options.comments?.map(pin => pin.text) ?? [])].filter(Boolean).join(" · ");
     const credits = test ? 0 : quote.credits;
     const reason = "再看 · " + labels[action] + " · " + credits + " 点。" +
-      ((!asset_id || layer || layer_path) ? "会上传所选图片或图层。" : "") + sources("最近一张对话图片", "画布图层");
+      ((!asset_id || layer || layer_path) ? "会上传所选图片或图层。" : "") + sources("本条消息中的最后一张附图", "画布图层");
     const displayReason = { zh: reason, en: "Zaikan · " + action.replaceAll("_", " ") + " · " + credits + " credits. " +
-      ((!asset_id || layer || layer_path) ? "Upload the selected image or layer. " : "") + sources("Last chat image", "Canvas layer") };
+      ((!asset_id || layer || layer_path) ? "Upload the selected image or layer. " : "") + sources("Last image in this message", "Canvas layer") };
     if (visual) {
       // Manual commands run between turns, when Harness cannot issue an
       // approval event. Bind the editor confirmation to the exact stored draft.
@@ -119,13 +127,20 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
       spec.asset_id = await upload(file, 1);
       if (opening) {
         const image = await ctx.attachments.saveImage({ data: file.data, mediaType: file.mime, name: "zaikan-canvas." + file.mime.split("/")[1] });
-        return { status: "succeeded", asset_id: spec.asset_id, version: 1, model_id: "Canvas", credits: 0, image, message: "已打开画布，尚未生成。" };
+        return rememberImage(seen, {status:"succeeded",kind:"image",asset_id:spec.asset_id,version:1,model_id:"Canvas",
+          credits:0,image,message:"已打开画布，尚未生成。"});
       }
     }
     if (layer) spec[layerKey] = await upload(layer, 2);
-    const job = await api.canvas({ ...spec, mode: "apply", base_version: quote.base_version, expected_credits: quote.credits });
-    if (!taskId.test(job.task_id)) throw new Error("未取得任务编号，请核对再看任务中心，勿重新提交。");
-    return finish(ctx, api, job.task_id, test, signal, selected);
+    if (generative && selected !== policy(agent.session).model) throw Error("绘图模型已切换，未提交画布修改。请重新询价。");
+    if (await credential(ctx) !== key) throw Error("账户已切换，请重新确认。");
+    try {
+      const job = await api.canvas({ ...spec, mode: "apply", base_version: quote.base_version, expected_credits: quote.credits });
+      return rememberImage(seen,await finish(ctx, api, job.task_id, test, signal, selected, !!visual));
+    } catch (error) {
+      if (error instanceof UnknownSubmission) return unresolved(error.draft,"image");
+      throw error;
+    }
   }
 
   ctx.tools.register({
@@ -137,7 +152,8 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
 
   // Only the local visual editor uses this command. The PNG layer is never
   // placed in the model prompt or persisted as a slash-command argument.
-  const drafts = new WeakMap();
+  // Unlike prompt-only drafts, these may contain a full-size PNG layer.
+  const drafts = sessionDrafts(4);
   ctx.commands.register({
     name: "zaikan-edit", description: "从再看画布提交编辑 · Submit a Zaikan canvas edit", recordInput: false,
     async handler(exec) {
@@ -148,8 +164,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
         if (session.header?.origin === "subagent") throw new Error("请在主会话中使用画布。");
         if (typeof input.draft !== "string" || !/^[\w-]{8,64}$/.test(input.draft)) throw new Error("请从图片下方打开画布。");
         if (input.type === "prompt-price" || input.type === "prompt-preview") {
-          const key=(await ctx.credentials.resolve("ZAIKAN_API_KEY"))?.value?.trim();
-          if(!/^im_(live|test)_[\w-]+$/.test(key ?? "")) throw Error("请在插件设置中保存再看 API Key。");
+          const key = await credential(ctx);
           const selected=policy(session).model;
           const model_id=selected?.model_id || (/^image\/i\d+$/.test(input.model_id) ? input.model_id : "image/i17");
           const preview=input.type==="prompt-preview";
@@ -169,15 +184,15 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
           if (review.status !== "review") return present(review);
           const expires = Date.now() + timeout;
           const entry = { id: input.draft, args, layer, model, review: { ...review, expires }, expires };
-          drafts.set(session, entry);
-          setTimeout(() => { if (drafts.get(session) === entry) drafts.delete(session); }, timeout).unref();
+          drafts.put(session,entry);
           const reason = review.displayReason[input.lang === "en" ? "en" : "zh"];
           if (!modern) return { kind: "success", text: reason };
           return { kind: "success", text: JSON.stringify({ status: "review", expires, reason, credits: review.test ? 0 : review.credits }) };
         }
-        const draft = drafts.get(session);
+        const active = drafts.current(session);
+        const draft = active.get(input.draft);
         if (!draft || draft.id !== input.draft || draft.expires <= Date.now()) throw new Error("画布报价已过期，请重新确认。");
-        drafts.delete(session);
+        active.delete(input.draft);
         if (input.type !== "confirm") return { kind: "success", text: "已取消，未提交。" };
         if (draft.model !== policy(session).model) throw Error("绘图模型已切换，请重新核对报价。");
         const { args, layer, review } = draft;

@@ -1,8 +1,8 @@
 {
   "name": "dsh-zaikan-image",
-  "version": "1.4.0",
+  "version": "1.5.2",
   "type": "module",
-  "description": "Generate and edit images, refine prompts with visual context and check failed tasks in DeepSeek Harness.",
+  "description": "Create images and videos on an infinite canvas in DeepSeek Harness. Compare versions and bring selected references into chat.",
   "icon": "./icon.svg",
   "exports": {
     ".": "./index.js",
@@ -25,6 +25,8 @@
     "locale/*.json",
     "icon.svg",
     "README.md",
+    "board.js",
+    "generation.js",
     "README.zh-CN.md",
     "LICENSE"
   ],
@@ -47,7 +49,7 @@
     }
   },
   "license": "MIT",
-  "homepage": "https://zaikan.design/agent",
+  "homepage": "https://www.zaikan.design/agent",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/hs-yuan/zaikan-deepseek-harness.git"
@@ -62,7 +64,9 @@
     "ai-image",
     "image-editing",
     "canvas",
-    "zaikan"
+    "zaikan",
+    "ai-video",
+    "infinite-canvas"
   ],
   "scripts": {
     "test": "node --test test/*.test.mjs"

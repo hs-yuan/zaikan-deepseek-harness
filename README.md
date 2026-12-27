@@ -1,152 +1,79 @@
-# zaikan-deepseek-harness
+# Zaikan Studio for DeepSeek Harness
 
-[![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
+Version **1.5.2** brings image and video generation into one chat. Open **Infinite canvas** to compare ideas, turn a still into a clip, or capture a frame for the next image. The original single-image editor remains available for detailed revisions. The package name is still `dsh-zaikan-image`.
+Select a work and click the branch icon for **Creative trail**. See input versions in order, frame times and branches. Choose **Compare A/B** for two images or two clips made with the same inputs, order and roles. Navigation and comparison never submit a job or spend credits.
 
-Image generation, editing, and interactive canvas plugin (**v1.4.0**) for **DeepSeek Harness**, powered by [zaikan.design](https://zaikan.design).
 
-- **One-line npm install**: `dsh plugin --profile web add dsh-zaikan-image` ([npm](https://www.npmjs.com/package/dsh-zaikan-image))
-- **Download packaged plugin (includes compiled interactive canvas)**: [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
-- **Create an API key**: [zaikan.design/agent](https://zaikan.design/agent)
-- **Chinese guide**: [README.zh-CN.md](./README.zh-CN.md)
+[Get an API key](https://www.zaikan.design/agent) · [Models and pricing](https://www.zaikan.design/models) · [Asset library](https://www.zaikan.design/assets) · [Download ZIP](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
 
-## Features (v1.4.0)
+## Install or update
 
-- **Visual prompt previews** use up to four thumbnails from the current message or canvas. You can edit a draft before generating.
-- **Task diagnosis** checks whether an output is already available and suggests a next step without submitting again.
+Choose one installation method for the Harness profile you use.
 
-- **Generate & edit images in chat** — quotes credits first, with desktop inline confirmation cards and web per-request confirmation dialogs
-- **Flexible approval modes** — choose per-request confirmation (default), session-only auto-submit, or global auto-submit with configurable expiration (default `300s`, range `1–86400s`)
-- **Editable instructions** — customize default Agent drawing instructions in plugin settings (up to 6,000 chars), or tweak a single prompt directly inside the desktop confirmation card
-- **Built-in diagnostics & fallback commands** — `/zaikan-check`, `/zaikan-manual`, `/zaikan-mode ask|session|default`, `/zaikan-submit cancel`
-- **Continuous interactive canvas** — brush erasing, markup annotations, numbered pins (up to 10), background removal, aspect ratio changes (`1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `21:9`), 4× upscale, deblur, white background, and text/watermark cleanup while keeping version history intact
-- **Send images back to the current Agent** — click **Add to current chat** from either the chat card or canvas to insert a preview plus `ast_` asset/version reference straight into the composer
-- **Balance, recent assets & model discovery** — ask in chat to check wallet balance, browse recent outputs, or list available models (default: GPT Image 2.6 `image/i17`, `1k`)
-- **Free test mode** — supports `im_test_...` keys (returns simulated SVG, zero charge)
-
-## Install
-
-![Install zaikan image in DeepSeek Harness](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/install-cli-en.png)
-
-### Option 1: Install from npm (recommended)
+**npm** — For the web profile, run the following command to install or update to the latest published version.
 
 ```sh
-dsh plugin --profile web add dsh-zaikan-image
+dsh plugin --profile web add dsh-zaikan-image@latest
 ```
 
-### Option 2: Install from packaged zip
+**ZIP** — Extract the website download to a permanent location. In **Plugins → Add plugin**, choose the `dsh-zaikan-image` folder containing `package.json` and `cordis.patch.yml`. Keep this folder in place. For a local CLI installation, run `dsh plugin --profile web add ./dsh-zaikan-image` from its parent directory.
 
-1. Download and unzip [zaikan-deepseek-harness.zip](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip).
-2. In DeepSeek Harness, open **Plugins → Add plugin** and select the extracted `dsh-zaikan-image` folder (keep the folder on disk; it should directly contain `package.json` and `cordis.patch.yml`).
+To update a ZIP installation, check the existing folder under **Plugins → Installed → Source info**. Quit Harness, replace the files inside that folder, and restart the same profile. Avoid creating a second nested plugin folder.
 
-### Configure API key
+1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, erasing and upscaling. Consider setting a daily limit.
+2. Save the key under **Plugins → Zaikan Studio**. Alternatively, set the `ZAIKAN_API_KEY` environment variable before starting Harness. Keep credentials out of chat.
+3. Restart the profile and send `/zaikan-check` by itself in a main chat. Check for **1.5.2**, the current models and the active approval policy. This local check uploads nothing and uses no credits.
 
-3. Create an API key at [zaikan.design/agent](https://zaikan.design/agent):
-   - Enable **`gen`** for image generation, markup, and annotations.
-   - Enable **`clean`** if you also use background removal, erase, upscale, or cleanup tools.
-4. Save the key under **Plugins → zaikan image** (or set `ZAIKAN_API_KEY` before launch). Never paste your key into chat prompts.
+## Make a poster and animate it
 
-![Download plugin and create API key at zaikan.design/agent](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/install-agent-page.png)
+Try asking, “Quote a 9:16 poster of a small hillside station at dawn. Keep the title ‘Next stop, spring’ exactly as written. Price only.” Ask to generate it when ready. To work visually, open **Zaikan Studio → Infinite canvas** beside the composer.
 
-### Updating an existing install
+1. **Set the scene.** Choose **Image**, a model, a ratio and quality. Write the prompt or select an existing work from **Library**, which lists up to 20 recent items. **Upload → Select and upload** immediately uploads the selected files to Zaikan for 2 hours. Each PNG, JPEG or WebP can be up to 10 MB. Each MP4 can be up to 20 MB. Generation has a separate review.
+2. **Explore two ideas.** Choose **Save draft**, change dawn to sunset, then save a second draft. Keep up to eight drafts during this visit. Open **Drafts**, select the ideas to generate, and choose **Review price**. Check each model, prompt, input order, settings and the total before selecting **Confirm generation**. Selected jobs are submitted individually. Saving drafts or dismissing a quote starts no generation.
+3. **Compare results.** Select one card, choose **Compare**, then pick a second card. **Reuse settings** starts another variation. Lines show which inputs led to a result. Moving a card leaves input order intact. Removing a card leaves the library file in place.
+4. **Animate the image.** Choose **Animate** on the preferred poster. This adds the poster and keeps existing references. Clear any other inputs first if you want to use just this poster. Try “A train rolls in slowly. Keep the camera fixed and preserve the lettering on the platform sign.” Check resolution, ratio, duration and the total clip price. To start on that exact image, select a compatible model and enable **Keyframes**.
+5. **Continue from a frame.** Pause the clip and choose **Capture frame**. The frame stays on this board until you select **Upload only this frame**. Once uploaded, use it as a reference for an image or a new shot. Choose **Full clip** to use the whole video with a compatible model.
+6. **Return to chat.** Select a saved card and choose **Add to chat**. This inserts only the media type, asset ID and version into your existing draft. Return to chat, add instructions such as “Use this revision and switch to a slow camera push,” and send it yourself.
 
-For an npm installation in the web profile, run `dsh plugin --profile web add dsh-zaikan-image@latest`, then restart Harness. For a ZIP installation, follow the steps below.
+Use **Use as ref** to add more inputs. The arrows in **Inputs** change their order. You can remove one input or clear them all. In keyframe mode, supply a first frame and optionally a last frame. Use a separate draft for ordinary references. Each model has its own limits for reference counts, clip lengths, ratios and output duration.
 
-1. Check the plugin folder path under **Plugins → Installed → zaikan image → Source info**.
-2. Fully quit DeepSeek Harness and overwrite that folder with the new files (avoid nesting a second `dsh-zaikan-image/` directory).
-3. Restart Harness — no need to recreate your API key.
-4. Run `/zaikan-check` inside a main chat to confirm the loaded version (`1.4.0`), active approval mode, and any pending request (free, no uploads, no tasks created).
+Scroll to zoom. Drag empty space or hold the middle mouse button and drag to pan. Use two fingers to zoom and pan on a touch screen. Double-click an image to inspect it. The zoom percentage resets the view to 100%. **Fit all** brings the cards back into view.
 
-### CLI install
+## Choose models and review spending
 
-From the parent directory of `dsh-zaikan-image`:
+Open **Zaikan Studio**, set the image and video models separately, then choose **Apply to chat**. Chat quotes and requests use the pinned model for that medium. Generative edits follow the image choice. Cleanup operations use dedicated tools. On the infinite canvas, you can choose another model for an individual draft. These choices leave the Harness chat model unchanged.
 
-```sh
-dsh plugin --profile web add ./dsh-zaikan-image
-```
-
-## Choose an image model
-
-Open **Drawing → Change** beside the composer. Search by name or ID and choose **Apply to chat**. Your selection applies to quotes, new images and generative canvas edits in this main chat. Cleanup actions still use their dedicated tools. A model change invalidates pending review cards. Selecting a model never grants permission to spend credits.
-
-- `/zaikan-model list` shows available image models.
-- `/zaikan-model image/i19` pins GPT Image 2.6 Detail for this session.
-- `/zaikan-model default` lets the prompt choose the model again. New images default to GPT Image 2.6 if no model is specified.
-
-The host clears chat overrides when it unloads the session or restarts. Both installation methods include the interactive canvas. The plugin does not select the language model or generate videos.
-
-| Per-chat model picker | Drawing settings & approval mode |
-| :---: | :---: |
-| ![Per-chat model picker](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-models.png) | ![Drawing settings and approval mode](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-settings.png) |
-
-## Usage & Interactive Canvas
-
-### Refine a prompt before drawing
-
-Attach an image and ask “Refine this prompt for a product photo. Keep the label and just show me the draft.” The plugin follows the model selected for the chat. It sends up to four thumbnails from your current message, each at most 512 pixels per side. Files on disk and earlier messages are excluded from automatic previews. Ask for “text only, ignore the images” to skip them.
-
-On the canvas, enter the edit and click the wand. The preview uses the current version and any guide image. Review the text, apply it or undo it. Check the quoted credits for optimization. Generating the image is a separate action.
-
-### Check a failed task
-
-Ask “Check my task tsk_… before trying again” with the original ID. Open recovered results directly. If the outcome is uncertain, check again later. When a draft can be restored, review the settings and new quote before submitting.
-
-### Generated result card in chat
-
-Ask in chat to generate or edit an image. Once finished, the card shows the model, version, and credits charged, with quick actions to open the interactive canvas, send the image back to the current chat, or save a preview.
-
-![In-chat generated result card](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-result.png)
-
-### Interactive canvas & version history (v1.3.1)
-
-Click **Open canvas** (or the preview image) to annotate, add numbered pins, remove backgrounds, brush-erase, change aspect ratios, or run follow-up edits while preserving version history.
-
-![Interactive canvas in DeepSeek Harness desktop v1.3.1](https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-canvas.png)
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/hs-yuan/zaikan-deepseek-harness/main/assets/usage-canvas-versions.png" alt="Compact canvas showing version history 4/4 and saved status" width="320" />
-</p>
-
-## Approval modes & slash commands
-
-Default on first install is **ask every time** (`300s` timeout; expired requests cancel and never auto-submit).
-
-| Goal | Action |
+| Send in a main chat | Effect |
 | --- | --- |
-| Confirm credits & inputs every time | Select **Ask every time** in plugin settings, or run `/zaikan-mode ask` for the current session |
-| Auto-submit only in this main session | Choose **Drawing → Auto in this chat → Apply to chat**, or run `/zaikan-mode session` |
-| Auto-submit across all main sessions | Select **Auto-submit for all sessions** in plugin settings and save |
-| Reset this session to global default | Choose **Drawing → Use plugin settings → Apply to chat**, or run `/zaikan-mode default` |
+| `/zaikan-model list` or `/zaikan-video-model list` | Show the current image or video catalog |
+| `/zaikan-model image/i19` | Pin GPT Image 2.6 Detail if available |
+| `/zaikan-video-model video/v52` | Pin a video model using its current catalog ID |
+| `/zaikan-model default` or `/zaikan-video-model default` | Follow the prompt again for that medium. New chat images default to GPT Image 2.6 |
+| `/zaikan-mode ask` | Review each chat image and single-image edit |
+| `/zaikan-mode session` | Auto-submit chat images and single-image edits in this main chat |
+| `/zaikan-mode default` | Follow the global image approval setting |
 
-Other helpful commands:
-- `/zaikan-check` — show loaded version, approval mode, and pending confirmation details
-- `/zaikan-manual` — switch the current session to manual confirmation cards if popups do not appear
-- `/zaikan-submit cancel` — cancel the pending confirmation card
+The default is to ask each time. On desktop, approve the matching review card. In the web client, choose **Confirm once** and submit. Each card has an independent, one-use approval. If approval dialogs are unavailable, send `/zaikan-manual` by itself before making a new request. Use `/zaikan-check` to inspect pending cards and their one-time commands. Only run the command corresponding to the request you approve. Never share the confirmation code.
 
-> Auto-submit immediately uploads selected images/layers and charges credits according to the live quote. Set a daily spending cap on your API key first.
+Under **Plugins → Zaikan Studio**, set the global image policy and a review deadline from 1 to 86,400 seconds. The default is 300 seconds. Chat overrides take priority until the host unloads that session or restarts.
 
-## Changelog
+**Auto-submit uploads selected images and layers and can spend credits immediately. Every video and every infinite canvas submission requires explicit approval.** Catalog prices are examples. Review the quoted total for the chosen inputs and duration, especially for per-second models. An expired quote, price change or account switch requires a new review.
 
-- **v1.4.0** adds visual prompt previews in chat and on the canvas, plus task diagnosis and recovery guidance.
+## Refine one image
 
-- **v1.3.2** — Added `dsh-plugin.org` listing badge plus installation, model picker, approval settings, chat result, and canvas screenshots to the English and Chinese READMEs using absolute GitHub raw URLs for npm rendering.
-- **v1.3.1** — Keep canvas controls clear of the desktop title bar when opening an image in chat. The canvas uses the full window in full-screen mode.
-- **v1.3.0** — Pick models per chat, see the active submission policy and open the bundled canvas directly from a result. Both installation methods include the same editor.
-- **v1.2.0** — Added session/global approval modes with expiration timeout, editable global & per-request drawing instructions, continuous canvas editing with version history switching, and **Add to current chat** image/version return flow.
-- **v1.1.2** — Fixed desktop confirmation card visibility using in-session quoting and local per-request verification (`/zaikan-check`, `/zaikan-manual`, `/zaikan-submit cancel`), binding session, account, quote, and attachments.
-- **v1.1.1** — Fixed full-permission Harness runs auto-rejecting system approval dialogs by switching to explicit per-request confirmation cards.
-- **v1.1.0** — Added in-chat wallet balance and recent asset queries plus clearer model/status prompts.
+Click a chat image preview or **Open canvas** to use the single-image editor. You can also attach a picture and ask Zaikan to open it. Select a version, describe the change and submit. Each completed edit creates a revision. Use markup, shapes, text, arrows and up to ten regional comments to specify where to edit. Submit masked erasing separately. Other actions include background removal, reframing, white background, removing text or watermarks, upscaling and deblurring. Only edit content you have permission to use.
 
-## Pricing & billing
+- The single-image editor and chat image controls can add a **preview plus a revision reference** to the composer. Review it before sending. Use the infinite canvas for an ID-only reference.
+- For an image prompt draft, ask “Polish this prompt only. Do not generate.” The optimizer can use up to four thumbnails from your current message. Ask for text only to skip them. The single-image editor’s wand can use the current picture and annotation thumbnails. Preview, apply or undo a suggestion. Prompt optimization and generation are priced separately.
+- Edit the agent instructions in plugin settings. Up to 6,000 characters go to the chat model. Keep secrets and private information out of these instructions.
+- For chat images, choose one source per request. Use supported images from the workspace, one to five images attached to the current user message, or existing Zaikan asset IDs. Include the selected revision when continuing an older result.
 
-- Pay as you go, no monthly subscription. Purchased credits never expire.
-- USD: `$1 = 400 credits` (from `$5` one-time via Creem) · CNY: `¥1 = 100 credits`.
-- Failed or timed-out tasks automatically refund credits.
-- Local reference images must live inside your session workspace (PNG, JPEG, or WebP, ≤10 MB each; or choose the last 1–5 chat images).
-- Preview images inside chat are returned as tool results. For original resolution, open the original file or download from [zaikan.design/assets](https://zaikan.design/assets).
-- Watermark removal is strictly for assets you own or are authorized to edit.
+## Tasks, recovery and privacy
 
-## License
+You can return to chat after submission. Reopen the same board and select an entry under **Tasks** to locate its card. If progress is unavailable, choose **Check status** or ask the agent to check the original `tsk_` ID. If the task ID has yet to arrive, keep the original card so it can look up that submission. **Never generate again just to check progress.** On an explicit failure, ask for a diagnosis and check delivery and credit adjustments before choosing **Use settings** to prepare a new quote. Closing the canvas does not cancel accepted jobs.
 
-MIT License — see [LICENSE](./LICENSE).
+The board stores its layout, asset revisions, task references and selected settings locally by chat and key. Unsaved frames, prompt text and draft proposals are lost when you leave. Changing devices or keys, or clearing local storage, can hide the previous layout. Find originals and retention dates in your Zaikan library. Use **Reload file** to refresh expired media links.
 
-This project authorizes [DSH Plugin](https://dsh-plugin.org/) to list this repository and display its plugin information.
+Live keys beginning with `im_live_` create real jobs. Test keys beginning with `im_test_` return simulated results and can still upload selected files. Chat image previews may reach your chat model. **The video tool generates media and provides no video analysis.** A board reference does not send the full video to the chat model. If your model cannot view clips, attach selected stills or describe the intended motion yourself.
+
+To uninstall, remove the saved key in plugin settings and uninstall the plugin. To revoke access, disable or delete that key on the [Zaikan Agent page](https://www.zaikan.design/agent).

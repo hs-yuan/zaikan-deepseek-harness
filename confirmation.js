@@ -1,8 +1,10 @@
 import { createHash, randomInt, randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import manifest from "./package.json" with { type: "json" };
+import { sessionDrafts } from "./board.js";
+import { credential } from "./zaikan.js";
 
-const plugin = "再看绘图 v" + manifest.version;
+const plugin = "再看创作 v" + manifest.version;
 
 const messages = {
   declined: "你已取消本次操作。",
@@ -18,34 +20,58 @@ function stopped(reason) {
   return { status: "cancelled", reason, message: plugin + " · " + messages[reason] + "未上传、未建单、未扣点。请勿自动重试。" };
 }
 
+export function recentImages(session,count) {
+  if (!count) return [];
+  const latest = session.deriveMessages?.().findLast(m => m.role === "user");
+  // Never fill an incomplete selection with an older photo, agent output or
+  // generated image. Older media require an explicit versioned reference.
+  const selected = latest?.source?.kind === "user" && Array.isArray(latest.content)
+    ? latest.content.filter(block => block.type === "image").slice(-count).map(block => block.attachment)
+    : [];
+  if (selected.length !== count || selected.some(ref => !ref?.attachmentId)) {
+    throw Error("本条消息的附图不足或已变化。请重新附图，旧作品请指定编号和版本。");
+  }
+  return selected;
+}
+
 // Only a user command can select manual review or consume a draft. Neither
 // the mode switch nor the decision is part of the model-facing tool schema.
 export function registerConfirmations(ctx, present, prefs) {
   const desktop = ctx.get?.("profileContext")?.name === "desktop";
   const manual = new WeakMap();
   const isManual = session => manual.get(session) ?? desktop;
-  const pending = new WeakMap();
+  const pending = sessionDrafts();
   const labels = { all: "所有会话自动提交", session: "仅本会话自动提交", ask: "每次确认" };
-  prefs.register((session, modeChanged) => {
-    pending.delete(session);
-    if (modeChanged) manual.delete(session);
+  prefs.register((session, changed) => {
+    const drafts = pending.current(session);
+    for (const [id,entry] of drafts) {
+      if (entry.snapshot.kind === "video" ? changed.video : changed.mode || changed.image) drafts.delete(id);
+    }
+    if (changed.mode) manual.delete(session);
   });
   ctx.commands.register({
-    name: "zaikan-check", description: "查看再看绘图版本和确认方式 · Check Zaikan", recordInput: false,
+    name: "zaikan-check", description: "查看再看创作版本和确认方式 · Check Zaikan", recordInput: false,
     handler({ agent }) {
       const session = agent.session;
+      if (session.header?.origin === "subagent") return {kind:"error",text:messages.delegated};
       const policy = prefs.policy(session);
       const mode = policy.automatic ? labels[policy.mode] : (isManual(session) ? "手动确认" : "会话确认") + " · " + policy.timeout / 1000 + " 秒";
-      const title = plugin + " · " + (policy.model?.name || "按对话选择，默认 GPT Image 2.6") + " · " + mode + " · 本地检查 0 点";
-      const draft = pending.get(session);
-      if (!draft || Date.now() >= draft.expires) {
+      const title = plugin + " · " + (policy.model?.name || "按对话选择，默认 GPT Image 2.6") + " · " + mode +
+        "\n视频 · " + (policy.video?.name || "按对话选择") + " · 每次确认 · 本地检查 0 点";
+      const drafts = pending.current(session);
+      if (!drafts.size) {
         return { kind: "success", text: title + "。没有待确认任务。发送 /zaikan-manual 开启手动确认。" };
       }
       // Local command results are not tool output. Issue a one-use alternative
       // for a client unable to render plugin buttons, never to the model.
-      draft.pin = String(randomInt(100000, 1000000));
-      return { kind: "success", text: title + "\n待确认请求\n" + draft.snapshot.displayReason.zh +
-        "\n仅同意上述请求时，单独发送 /zaikan-submit " + draft.pin + " 或点击确认卡。放弃请发送 /zaikan-submit cancel" };
+      const pins = new Set();
+      const cards = [...drafts.values()].map(draft => {
+        do { draft.pin = String(randomInt(100000, 1000000)); } while (pins.has(draft.pin));
+        pins.add(draft.pin);
+        return draft.snapshot.displayReason.zh +
+          "\n仅同意此项时，单独发送 /zaikan-submit " + draft.pin + " 或点击对应确认卡。取消此项用 /zaikan-submit cancel " + draft.id;
+      });
+      return { kind:"success",text:title + "\n待确认请求\n" + cards.join("\n\n") };
     },
   });
   ctx.commands.register({
@@ -55,7 +81,7 @@ export function registerConfirmations(ctx, present, prefs) {
       if (session.header?.origin === "subagent") return {kind:"error",text:messages.delegated};
       await prefs.manual(agent);
       manual.set(session, true);
-      if (pending.has(session)) return { kind: "success", text: plugin + " · 已开启手动确认。发送 /zaikan-check 查看待确认请求。" };
+      if (pending.current(session).size) return { kind: "success", text: plugin + " · 已开启手动确认。发送 /zaikan-check 查看待确认请求。" };
       return { kind: "success", text: plugin + " · 已开启手动确认。请发起新的绘图请求，在对话下方核对报价并点击确认。旧请求不会重试。" };
     },
   });
@@ -64,9 +90,12 @@ export function registerConfirmations(ctx, present, prefs) {
     input: { hint: "输入 /zaikan-check 给出的本次确认码，或 cancel 取消" },
     async handler(exec) {
       const session = exec.agent.session;
-      const draft = pending.get(session);
+      const drafts = pending.current(session);
       const input = exec.rawInput.trim();
-      if (!draft || Date.now() >= draft.expires || !isManual(session) || session.header?.origin === "subagent") {
+      const id = /^(?:confirm|edit|cancel) ([\w-]+)(?: |$)/.exec(input)?.[1];
+      const draft = id ? drafts.get(id) : input === "cancel" && drafts.size === 1
+        ? drafts.values().next().value : [...drafts.values()].find(item=>item.pin === input);
+      if (!draft || Date.now() >= draft.expires || session.header?.origin === "subagent") {
         return { kind: "error", text: "这张确认卡已失效或已处理。请先查看任务记录。" };
       }
       const cancel = input === "cancel" || input === "cancel " + draft.id;
@@ -79,7 +108,7 @@ export function registerConfirmations(ctx, present, prefs) {
       if (!cancel && !replacement && input !== "confirm " + draft.id && input !== draft.pin) {
         return { kind: "error", text: "确认信息不匹配，未提交。发送 /zaikan-check 核对最新报价。" };
       }
-      pending.delete(session); // One use, even on concurrent clicks and lost replies.
+      drafts.delete(draft.id); // Consume only the selected branch before async work.
       if (cancel) return { kind: "success", text: "已取消，未上传、未扣点。" };
       try {
         exec.signal.throwIfAborted();
@@ -98,7 +127,12 @@ export function registerConfirmations(ctx, present, prefs) {
     if (signal.aborted) return stopped("dismissed");
     if (session.header?.origin === "subagent") return stopped("delegated");
     const policy = prefs.policy(session);
-    if (!accepted && !isManual(session) && !policy.automatic) {
+    const video = details.kind === "video";
+    const auto = policy.automatic && (request.toolName === "zaikan_canvas" ||
+      (request.toolName === "zaikan_image" && details.spec.action !== "optimize"));
+    const ids = () => recentImages(session,details.recent).map(ref=>ref.attachmentId);
+    const attachments = ids();
+    if (!accepted && !isManual(session) && !auto && (!video || ctx.get?.("userQuestions"))) {
       const expires = Date.now() + policy.timeout;
       const expiry = new AbortController();
       const timer = setTimeout(() => expiry.abort(), policy.timeout);
@@ -112,35 +146,34 @@ export function registerConfirmations(ctx, present, prefs) {
       });
       try {
         const result = await Promise.race([dismissed, confirmSubmission(ctx, { ...request, signal: review }, details.credits)]);
+        if (!result && ((await credential(ctx)) !== details.key || !isDeepStrictEqual(attachments, ids()))) {
+          throw Error("对话参考图或账户已变化，本次未提交。请重新确认。");
+        }
         return expiry.signal.aborted || Date.now() >= expires ? stopped("expired") : result;
       } finally {
         clearTimeout(timer);
         review.removeEventListener("abort", cancel);
       }
     }
-    const attachments = details.recent ? session.deriveMessages().flatMap(m => m.content)
-      .filter(block => block.type === "image").slice(-details.recent).map(block => block.attachment.attachmentId) : [];
-    if (details.recent && (attachments.length !== details.recent || attachments.some(id => !id))) {
-      throw new Error("对话参考图不足或已变化，请重新附图。");
-    }
     // The credential and exact quote never go to the client. Recompute before
     // reading any files, uploading, or creating the job.
     const { key, ...terms } = details;
     const snapshot = { ...terms, displayReason, attachments, account: createHash("sha256").update(key).digest("hex") };
     if (accepted) {
-      if (!isDeepStrictEqual(snapshot, accepted)) throw new Error("报价、图片或账户已变化，本次未提交。请重新确认。");
+      if (!isDeepStrictEqual(snapshot, accepted) || await credential(ctx) !== key) throw new Error("报价、图片或账户已变化，本次未提交。请重新确认。");
       return null;
     }
     const id = randomUUID();
-    pending.delete(session);
-    if (policy.automatic) return null;
+    if (auto) {
+      if (await credential(ctx) !== key || !isDeepStrictEqual(attachments, ids())) throw Error("账户或对话素材已变化，请重新发起。");
+      return null;
+    }
     const expires = Date.now() + policy.timeout;
-    pending.set(session, { id, expires, snapshot, resume, edit });
-    setTimeout(() => { if (pending.get(session)?.id === id) pending.delete(session); }, policy.timeout).unref();
+    pending.put(session, { id, expires, snapshot, resume, edit });
     return {
       status: "awaiting_confirmation", draft_id: id, expires_at: expires, displayReason, credits: details.credits,
       ...(edit && { prompt: edit.prompt, summary: edit.summary }),
-      message: plugin + " · 请在对话下方点按确认卡。若看不到卡片，请本人单独发送 /zaikan-check 核对本次报价。尚未上传、建单或扣点。仅最新一张卡有效，" + policy.timeout / 1000 + " 秒后过期。请勿自动重试或代替用户确认。",
+      message: plugin + " · 请在对话下方点按对应确认卡。若看不到卡片，请本人单独发送 /zaikan-check 核对报价。尚未上传、建单或扣点。此卡 " + policy.timeout / 1000 + " 秒后过期。请勿自动重试或代替用户确认。",
     };
   };
 }
