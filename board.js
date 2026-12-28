@@ -1,3 +1,4 @@
+import { layoutInputSchema, layoutSchema, layoutPinsOK } from "./config.js";
 import { isDeepStrictEqual } from "node:util";
 import { randomUUID } from "node:crypto";
 import { accountScope, assetId, credential, maxInput, UnknownSubmission, validVersion, zaikan } from "./zaikan.js";
@@ -75,7 +76,7 @@ export function boardEditResult(task,base,test,withFile=false) {
 }
 
 // Suggestions live only in this conversation. Only resolve aliases against the open board after explicit selection. No quote,
-// URL, confirmation or task argument through this separate, text-only tool.
+// URL, confirmation or task argument through this proposal-only tool.
 function registerIdeas(ctx,render) {
   const sessions=new WeakMap();
   const read=(session,scope)=>{
@@ -84,12 +85,12 @@ function registerIdeas(ctx,render) {
   };
   ctx.tools.register({
     name:"zaikan_ideas",
-    description:"把待选提示词交给本会话的无限画布。用户要比较方案或分镜时，每项写短标题、image 或 video、完整提示词。保留用户已定的主体和构图，A/B 尽量只改一个变量。指出需要用户决定的差异。可用 model_id、ratio、quality、resolution、duration、frames 说明变化。refs 仅用用户指定的画布别名或已知卡片 ID 数组，按顺序，留空数组表示移除参考。省略字段会沿用当前草稿。不得猜测素材。仅提案，不读图、不上传、不生成、不扣点。等用户选定后才核对参考版本、规格和报价。Send alternative image or video prompts to this chat's canvas for review only. Never use this as approval to generate. A failed task needs status or diagnosis first, not a new submission.",
+    description:"把待选提示词交给本会话的无限画布。用户要比较方案或分镜时，每项写短标题、image 或 video、完整提示词。保留用户已定的主体和构图，A/B 尽量只改一个变量。指出需要用户决定的差异。可用 model_id、ratio、quality、resolution、duration、frames 说明变化。refs 仅用用户指定的画布别名、已知卡片 ID 或已确认的 ast_xxx.v1 版本，按顺序，留空数组表示移除参考。可用 layout 表达构图，坐标从左上起按千分比标记。source 只能使用 refs 中相同的图片版本，禁止网址、素材数据或执行指令。构图不会直接发送给生成模型。省略字段会沿用当前草稿。不得猜测素材。仅提案，不读图、不上传、不生成、不扣点。等用户选定后才核对参考版本、规格和报价。Send alternative image or video prompts and optional editable layouts to this chat's canvas for review only. Never use this as approval to generate. A failed task needs status or diagnosis first, not a new submission.",
     parameters:{type:"object",additionalProperties:false,required:["items"],properties:{
       items:{type:"array",minItems:1,maxItems:6,items:{type:"object",additionalProperties:false,
         required:["kind","name","prompt"],properties:{kind:{type:"string",enum:["image","video"]},
           model_id:{type:"string"},ratio:{type:"string"},duration:{type:"integer",minimum:1,maximum:3600},frames:{type:"boolean"},
-          resolution:{type:"string"},quality:{type:"string"},refs:{type:"array",maxItems:80,items:{type:"string",maxLength:160}},
+          layout:layoutInputSchema,resolution:{type:"string"},quality:{type:"string"},refs:{type:"array",maxItems:80,items:{type:"string",maxLength:160}},
           name:{type:"string",minLength:1,maxLength:40},prompt:{type:"string",minLength:1,maxLength:2000}}}},
     }},
     output:{schema:{type:"object",additionalProperties:true},render},
@@ -101,7 +102,7 @@ function registerIdeas(ctx,render) {
       const items=args.items.map(item=>{
         const {kind,name,prompt}=item??{};
         if(!["image","video"].includes(kind)||typeof name!=="string"||typeof prompt!=="string"||
-            Object.keys(item).some(key=>!["kind","name","prompt","model_id","ratio","quality","duration","resolution","frames","refs"].includes(key))||
+            Object.keys(item).some(key=>!["kind","name","prompt","model_id","ratio","quality","duration","resolution","frames","refs","layout"].includes(key))||
             (item.model_id!==undefined&&!(typeof item.model_id==="string"&&new RegExp("^"+kind+"/[vi][0-9]+$").test(item.model_id)))||
             ["ratio","resolution","quality"].some(k=>item[k]!==undefined&&(typeof item[k]!=="string"||!/^[a-zA-Z0-9:_-]{1,32}$/.test(item[k])))||
             (item.duration!==undefined&&(!Number.isInteger(item.duration)||item.duration<1||item.duration>3600))||
@@ -109,7 +110,12 @@ function registerIdeas(ctx,render) {
             (item.refs!==undefined&&(!Array.isArray(item.refs)||item.refs.length>80||item.refs.some(id=>typeof id!=="string"||!/^[\w@.\u3400-\u9fff -]{1,160}$/u.test(id)||/im_(?:live|test)_/i.test(id))))||!name.trim()||name.length>40||!prompt.trim()||prompt.length>2000||
             /(?:https?|blob|file):|data:[\w+.-]+\/|im_(?:live|test)_|[\0-\x08\x0b\x0c\x0e-\x1f]/i.test(name+" "+prompt))
           throw Error("请提供方案名、类型和纯文字提示词，不含链接、密钥或素材。");
-        return {...item,id:randomUUID(),kind,name:name.trim(),prompt:prompt.trim()};
+        const layout = layoutSchema.optional().safeParse(item.layout);
+        if (!layout.success || !layoutPinsOK({layout:layout.data,refs:item.refs})) {
+          throw Error("请核对构图元素及参考图版本，构图不允许包含链接、素材数据或提交指令。");
+        }
+        return {...item,...(layout.data && {layout:layout.data}),...(item.refs && {refs:[...item.refs]}),
+          id:randomUUID(),kind,name:name.trim(),prompt:prompt.trim()};
       });
       const scope=accountScope(await credential(ctx));
       signal.throwIfAborted();

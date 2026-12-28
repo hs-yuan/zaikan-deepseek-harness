@@ -1,9 +1,9 @@
-# Zaikan Studio for DeepSeek Harness (1.12.1)
+# Zaikan Studio for DeepSeek Harness (1.15.2)
 
-Version **1.12.1** brings image and video generation into one chat. Switch between **Workspace** (single-card focus on mobile or compact view) and **Infinite canvas** (spatial layout, multi-branch lineage, storyboard export, and handoff across website, plugin, and Agent). The original single-image editor remains available for detailed revisions. The package name is still `dsh-zaikan-image`.
+Version **1.15.2** brings hand-drawn sketch blocking, shape presets, motion arrows, image and video generation into one chat. Switch between **Workspace** (single-card focus on mobile or compact view) and **Infinite canvas** (spatial layout, multi-branch lineage, storyboard export, and handoff across website, plugin, and Agent). The original single-image editor remains available for detailed revisions. The package name is still `dsh-zaikan-image`.
 Select a work and click the branch icon for **Creative trail**. See input versions in order, frame times and branches. Choose **Compare A/B** for two images or two clips made with the same inputs, order and roles. Navigation and comparison never submit a job or spend credits.
 
-> Note: **1.12.1** is distributed as the website ZIP (`npm` remains `1.6.0` for CLI installs).
+> Note: Website ZIP (**1.15.2**) and npm (`dsh-zaikan-image@latest`) share the same canvas architecture — back up your plugin folder before updating.
 
 ## Hand off between website, plugin, and Agent
 
@@ -20,7 +20,7 @@ Switch between **Workspace** and **Infinite canvas** inside the plugin to keep w
 
 Choose one installation method for the Harness profile you use.
 
-**npm** — The `1.12.1` release is provided via website ZIP (npm remains at `1.6.0`). For npm installs on the web profile:
+**npm** — Website ZIP and npm share the same canvas. Back up your install folder before updating, then install or update the latest npm release on your web profile:
 
 ```sh
 dsh plugin --profile web add dsh-zaikan-image@latest
@@ -32,7 +32,7 @@ To update a ZIP installation, check the existing folder under **Plugins → Inst
 
 1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, erasing and upscaling. Consider setting a daily limit.
 2. Save the key under **Plugins → Zaikan Studio**. Alternatively, set the `ZAIKAN_API_KEY` environment variable before starting Harness. Keep credentials out of chat.
-3. Restart the profile and send `/zaikan-check` by itself in a main chat. Check for **1.12.1**, the current models and the active approval policy. This local check uploads nothing and uses no credits.
+3. Restart the profile and send `/zaikan-check` by itself in a main chat. Check for **1.15.2**, the current models and the active approval policy. This local check uploads nothing and uses no credits.
 
 ## Make a poster and animate it
 
@@ -100,3 +100,19 @@ To uninstall, remove the saved key in plugin settings and uninstall the plugin. 
 - Under **Tools → Retouch**, use **Mask redraw / inpaint** on static images up to 2.4M pixels (max 3072px side); original pixels outside the mask are preserved and dual-reference quotes are shown before confirmation.
 - Ask the Agent to propose ideas with `zaikan_ideas` (`model_id`, `ratio`, `quality`, `resolution`, `duration`, `frames`, `refs`). Applying drafts never starts paid jobs; check dependencies and prices under **Workflows**.
 - Use **Storyboard** to split scripts into shots, bind videos, trim tail frames for continuation, and export real-time MP4 or WebM clips in the foreground browser tab.
+
+## From hand-drawn sketch to final image & clip
+
+Start from **Draw sketch**. Choose **Raw stroke**, **Stabilizer** (adjustable percentage), or **Smart shapes** (auto-straightens lines, rectangles, ovals, triangles, and arrows on release). Starter templates (sailboat, product shot, two-person framing) appear under an empty frame.
+
+- **Shape library & callouts**: Browse 8 categories (People, Arrows, Scenes, Props, Animals, Vehicles, Interiors, Framing) with bilingual search. Click **Callouts** to rename elements, lock positions, or pin reference images. Directional arrows show motion or camera blocking—grids, guides, and arrows never appear in exported PNGs.
+- **Redraw by layout vs. Keep strokes**: Choose **Redraw by layout** to use position and scale only, or **Keep strokes** to preserve your hand-drawn lines. Check the preview, add scene context, and confirm the quote. Select a final generated image before animating it—only that selected still enters video generation (the raw sketch is never sent as a video first frame).
+- **Aspect ratios, guides & presets**: Switch aspect ratios with proportional fitting, toggle rule-of-thirds / crosshair / golden ratio / diagonals / fine grid / safe zone overlays, adjust stroke and background opacities, and save composition/prompt/reference presets locally on this device.
+
+### Callouts and motion blocking
+
+1. Click **Draw sketch** in the Workspace or Infinite Canvas prompt bar. Sketch freely or place labeled callouts bound to selected references, then **Save as master** if you want to keep a reusable base layout.
+2. Click **Next** to review placements, inputs, and credit estimates. Image generation adds layout notes or a single composition guide; video applies motion and framing cues without using the sketch as the first frame.
+3. Draw directional arrows for subject movement, gaze, or camera paths (local preview spends zero credits).
+4. After applying, choose **Handoff** to save the layout, callouts, motion paths, and pinned versions across web, plugin, and Agent (`plan_creation` / `save_project`). Photo thumbnails and local masters stay on device.
+5. Re-shoot individual shots in **Storyboard** and trim MP4 segments in-browser before final export.
