@@ -39,13 +39,21 @@ const hints = {
   QUOTA_EXCEEDED: "已达到额度上限，请检查再看账户与密钥的限额。",
   MODEL_NOT_FOUND: "模型暂不可用，请重新查模型目录。",
   PARAM_INVALID: "请检查模型、参考图、画幅和清晰度。",
+  UPSTREAM_TIMEOUT: "请求超时，请先核对任务状态，请稍后重试。",
+  PROMPT_INCOMPLETE: "草稿未写完，已保留原文，请缩短提示词再试。",
+  CONTENT_REVIEW_FAILED: "审核暂时不可用，请稍后重试。",
+  RATE_LIMITED: "操作频繁，请稍等一分钟再试。",
   CONFLICT: "报价或任务参数已变化，请重新核对并确认。",
 };
 
 function apiError(response, body) {
   const code = body?.error?.code;
   const label = typeof code === "string" && Object.hasOwn(hints, code) ? code : "HTTP " + response.status;
-  return new Error("再看 " + label + "。 " + (hints[label] || "请在再看任务中心核对记录。"));
+  const error=new Error("再看 " + label + "。 " + (hints[label] || "请在再看任务中心核对记录。"));
+  const details=body?.error?.details;
+  if(details?.retryable===false&&typeof details.taskId==="string"&&taskId.test(details.taskId))
+    error.receipt=details.taskId;
+  return error;
 }
 
 function signedUrl(raw, path) {
@@ -72,21 +80,34 @@ export function publicAsset(asset, withFile = false) {
   };
   if (withFile) {
     const url = signedUrl(asset.url, /^\/v1\/files\/ast_[\w-]+$/);
-    if (url.pathname !== "/v1/files/" + id || url.searchParams.get("version") !== String(version) ||
+    if (url.hash || url.searchParams.has("preview") ||
+        url.pathname !== "/v1/files/" + id || url.searchParams.get("version") !== String(version) ||
         url.searchParams.getAll("version").length !== 1 || url.searchParams.getAll("token").length !== 1) {
       throw Error("文件版本不一致，请刷新。");
     }
     result.url = url.href;
+    if (kind === "image" && typeof asset.previewUrl === "string") {
+      // A broken optional thumbnail must not prevent opening the original.
+      try {
+        const preview = signedUrl(asset.previewUrl, /^\/v1\/files\/ast_[\w-]+$/);
+        const params = preview.searchParams;
+        if (!preview.hash && preview.pathname === url.pathname && [...params].length === 3 &&
+            params.get("version") === String(version) && params.get("preview") === "small" &&
+            /^[\w.-]{1,2048}$/.test(params.get("token")) && params.get("token") !== url.searchParams.get("token")) {
+          result.previewUrl = preview.href;
+        }
+      } catch { /* Fall back to the original. */ }
+    }
   }
   return result;
 }
 
-async function request(url, options, signal) {
+async function request(url, options, signal, timeout = 60_000) {
   signal.throwIfAborted();
   return fetch(url, {
     ...options,
     redirect: "error",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(60_000)]),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(timeout)]),
   });
 }
 
@@ -121,6 +142,11 @@ export function zaikan(key, signal) {
         response = await request(origin + path, options, signal);
         return await readResult(response);
       } catch (error) {
+        // Some failed jobs have already settled and carry a task receipt.
+        // Read it through normal authenticated status, never retry creation.
+        if(replayable&&error.receipt){
+          return path==="/v1/tasks/canvas"?{task_id:error.receipt}:{task:{id:error.receipt}};
+        }
         if (replayable && (signal.aborted || attempt > 0)) throw new UnknownSubmission(replayable);
         signal.throwIfAborted();
         if (response && !(error instanceof ResponseLost)) {
@@ -133,6 +159,13 @@ export function zaikan(key, signal) {
   }
 
   return {
+    async project({type,id,offset=0,body}) {
+      if(type==="relay-list"&&Number.isInteger(offset)&&offset>=0&&offset<=100)return api("/v1/projects?offset="+offset+"&limit=20");
+      if(type==="relay-open"&&typeof id==="string"&&/^prj_[a-f0-9]{32}$/.test(id))return api("/v1/projects/"+id);
+      if(type==="relay-save"&&body&&typeof body.name==="string"&&Array.isArray(body.items)&&Array.isArray(body.assets))
+        return api("/v1/projects",body);
+      throw Error("请核对项目编号与接力内容。");
+    },
     async mcp(toolName, args = {}) {
       const response = await request(origin + "/mcp/v1", {
         method: "POST",
@@ -147,7 +180,7 @@ export function zaikan(key, signal) {
           method: "tools/call",
           params: { name: toolName, arguments: args },
         }),
-      }, signal);
+      }, signal, toolName === "optimize_prompt" ? 75_000 : 60_000);
       const raw = await response.text();
       let payload = null;
       const contentType = response.headers.get("content-type") ?? "";
@@ -164,11 +197,13 @@ export function zaikan(key, signal) {
       return parsed;
     },
 
-    async canvas(input) {
+    async canvas(input,draft = randomUUID()) {
       if (input.mode !== "apply") return api("/v1/tasks/canvas",input);
-      const idempotency_key = "dsh-" + randomUUID();
+      if (typeof draft !== "string" || !/^[\w-]{8,60}$/.test(draft)) throw Error("请从原画布重新询价。");
+      const idempotency_key = "dsh-" + draft;
       const result = await api("/v1/tasks/canvas", {...input,idempotency_key});
-      if (!taskId.test(result.task_id)) throw new UnknownSubmission(idempotency_key);
+      if (!taskId.test(result.task_id) || (result.asset_id!=null && result.asset_id!==input.asset_id) ||
+          (result.base_version!=null && result.base_version!==input.base_version)) throw new UnknownSubmission(idempotency_key);
       return result;
     },
 
@@ -191,7 +226,9 @@ export function zaikan(key, signal) {
             max_total:p.maxTotal ?? m.maxReferenceImages + (m.maxReferenceVideos ?? 0),
             supports_frames:!!m.supportsFirstLastFrame, requires_reference:p.option === "reference",
             option:p.option, prompt_limit:p.promptLimit ?? 2000, billing:m.samplePrice?.billing ?? p.billing ?? "second",
-            wait_seconds:p.waitSeconds, sample_credits:m.samplePrice?.credits,
+            wait_seconds:p.waitSeconds || (m.health?.avgLatencyMs>0 ? Math.ceil(m.health.avgLatencyMs/1000) : undefined),
+            sample_credits:m.samplePrice?.credits,sample_unit:m.samplePrice?.unitCredits,
+            sample_duration:m.samplePrice?.durationSec,sample_resolution:m.samplePrice?.resolution,
           };
         }).filter(m => m.duration_max >= m.duration_min);
       }
@@ -199,10 +236,28 @@ export function zaikan(key, signal) {
         model_id: m.id, name: m.nameZh, name_en: m.nameEn, ratios: m.ratios, quality: m.qualityLevels,
         max_references: m.maxReferenceImages,
         formats: m.outputFormats,
+        ...(m.health?.avgLatencyMs>0 && {wait_seconds:Math.ceil(m.health.avgLatencyMs/1000)}),
         ...(Number.isSafeInteger(m.samplePrice?.credits) && m.samplePrice.credits > 0 && { sample_credits: m.samplePrice.credits }),
         requires_reference: m.requiresReferenceImage ?? (m.id === "image/i03"),
         ...(m.supportsTransparentBg !== undefined && { transparent: m.supportsTransparentBg }),
       }));
+    },
+
+    async estimates(items) {
+      // Only public pricing dimensions may leave the sandbox, never the
+      // prompt, attachment IDs, temporary grants or the account credential.
+      const fields = {
+        model_id:/^(image\/i|video\/v)\d+$/,aspect_ratio:/^(auto|adaptive|source|match_input_image|\d{1,5}:\d{1,5})$/,
+        format:/^(png|jpe?g|webp|gif|svg)$/,quality:/^[124]k$/,resolution:/^\d{1,4}[kp]$/,reference_source:/^platform$/,
+      };
+      const allowed = ([k,v]) => Object.hasOwn(fields,k) ? typeof v==="string" && fields[k].test(v) :
+        ["frames","transparent"].includes(k) ? typeof v==="boolean" :
+          ["reference_images","reference_videos","reference_seconds","reference_audios","duration_sec","prompt_length"].includes(k) &&
+          Number.isSafeInteger(v) && v>=0;
+      if (!Array.isArray(items) || !items.length || items.length>80 ||
+        items.some(row=>!row?.model_id || !Object.entries(row).every(allowed))) throw Error("请检查报价参数。");
+      const data = await api("/v1/models/estimates", {items}, false);
+      return data.prices;
     },
 
     async quote(spec) {
@@ -231,6 +286,17 @@ export function zaikan(key, signal) {
       const {asset} = await api("/v1/tasks/asset", {assetId:id,version});
       if (asset?.id !== id || asset?.version !== version) throw Error("素材版本不一致。");
       return publicAsset(asset, true);
+    },
+
+    async uploadAudio(data,mime) {
+      if (!["audio/mpeg","audio/wav"].includes(mime)||data.length<44||data.length>15*1024*1024)
+        throw Error("请选择有效的 MP3 或 WAV，每段最多 15 MB。");
+      const result=await readResult(await request(origin+"/v1/uploads/audio",{
+        method:"POST",headers:{"Content-Type":mime,"Content-Length":String(data.byteLength),Authorization:"Bearer "+key},
+        body:data
+      },signal));
+      if (!assetId.test(result.assetId)||result.mime!==mime)throw Error("无法核实音频素材，请重试。");
+      return result.assetId;
     },
 
     async upload(data, mime, index) {

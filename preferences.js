@@ -95,9 +95,12 @@ export function preferences(ctx, config = {}) {
         return {kind:"success",text:JSON.stringify({status:"models",kind:modelOnly,models})};
       }
       const both = /^set (ask|session|default) (image\/i\d+|default)(?: (video\/v\d+|default))?$/.exec(input);
-      const mode = modelOnly ? prev.mode : both?.[1] ?? input;
-      const id = modelOnly === "image" ? input : both?.[2] ?? prev.model?.model_id ?? "default";
-      const videoId = modelOnly === "video" ? input : both?.[3] ?? prev.video?.model_id ?? "default";
+      // Opening a canvas can pin both models, never a staged approval setting.
+      // Preserve the live preference here, including changes from another tab.
+      const models = !modelOnly ? /^models (image\/i\d+|default) (video\/v\d+|default)$/.exec(input) : null;
+      const mode = modelOnly || models ? prev.mode : both?.[1] ?? input;
+      const id = modelOnly === "image" ? input : models?.[1] ?? both?.[2] ?? prev.model?.model_id ?? "default";
+      const videoId = modelOnly === "video" ? input : models?.[2] ?? both?.[3] ?? prev.video?.model_id ?? "default";
       if (!["ask","session","default"].includes(mode) || !/^(image\/i\d+|default)$/.test(id) || !/^(video\/v\d+|default)$/.test(videoId)) {
         throw Error("生图提交方式用 /zaikan-mode ask、session 或 default。选模型用 /zaikan-model image/i19 或 /zaikan-video-model video/v52，恢复按对话选择用 default。");
       }

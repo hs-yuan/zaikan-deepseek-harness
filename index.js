@@ -54,13 +54,13 @@ function references(args, known) {
 
 // Prompt previews do not open local paths, follow URLs, or scan previous
 // attachments. Only the user's current message can supply inline thumbnails.
-function currentPromptImages(agent, refs, requested) {
-  if (!agent || agent.session.header?.origin === "subagent" || refs.ids.length || refs.paths.length || requested === 0) return [];
+function currentPromptImages(agent, requested, existing) {
+  if (!agent || agent.session.header?.origin === "subagent" || existing || requested === 0) return [];
+  if (requested) return recentImages(agent.session,requested);
   const last = agent.session.deriveMessages?.().findLast(m => m.role === "user");
   if (!last || last.source?.kind !== "user" || !Array.isArray(last.content)) return [];
-  const images = last.content.filter(b => b.type === "image" && b.attachment?.attachmentId).map(b => b.attachment);
-  if (refs.recent > images.length) return [];
-  return refs.recent ? images.slice(-refs.recent) : images;
+  const images = last.content.filter(b => b.type === "image");
+  return recentImages(agent.session,images.length);
 }
 
 async function promptThumbnails(ctx, images, signal) {
@@ -195,8 +195,10 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
     return complete(args.task_id);
   }
   if (args.task_id !== undefined || args.draft !== undefined) throw new Error("已有任务请用 status 查询。");
+  if (action==="optimize" && typeof args.model_id==="string" && args.model_id.startsWith("video/"))
+    throw Error("优化视频提示词请用 zaikan_video 的 action=optimize。");
   const refs = references(args,versions);
-  const previews = action === "optimize" ? currentPromptImages(agent,refs,args.num_last_images_to_include) : [];
+  const previews = action === "optimize" ? currentPromptImages(agent,args.num_last_images_to_include,refs.ids.length||refs.paths.length) : [];
   if (previews.length) refs.count = previews.length;
   const selected = agent && policy(agent.session).model;
   const models = await api.models();
@@ -289,12 +291,12 @@ function present(result) {
 export function apply(ctx, config) {
   const prefs = preferences(ctx, config);
   const confirm = registerConfirmations(ctx, present, prefs);
-  registerBoard(ctx,prefs.policy);
-  registerVideo(ctx,{finish,readReference,render,confirm,policy:prefs.policy});
+  registerBoard(ctx,prefs.policy,render);
+  registerVideo(ctx,{finish,readReference,currentPromptImages,promptThumbnails,render,confirm,policy:prefs.policy});
   registerCanvas(ctx, { finish, readReference, render, present, confirm, policy: prefs.policy });
   ctx.tools.register({
     name: toolName,
-    description: "用再看画图、生成透明 PNG、根据参考图继续编辑，或查询余额/最近作品/可用模型。只优化时 action=optimize 返回文字草稿，失败后先用 diagnose 查任务及补发结果。Generate or edit one image in chat, quote prices, list models, check wallet balance, or list recent assets. sample_credits is illustrative. Use quote with the selected model, ratio, quality, transparency and actual references to get the total. Requote after any changes. For edits choose one source, preferring asset IDs with matching reference_versions for full resolution. Never resubmit an existing task, use status instead. Never ask for a key in chat.",
+    description: "用再看画图、生成透明 PNG、根据参考图继续编辑，或查询余额/最近作品/可用模型。action=optimize 仅润色图片提示词。视频提示词请用 zaikan_video 的 optimize。比较方案先用 zaikan_ideas，选好再报价。失败后先用 diagnose 查任务及补发结果，告知是否需调整素材，未经同意不要重做。Generate or edit one image in chat, quote prices, list models, check wallet balance, or list recent assets. Use zaikan_video for video prompts. sample_credits is illustrative. Use quote with the selected model, ratio, quality, transparency and actual references to get the total. Requote after any changes. For edits choose one source, preferring asset IDs with matching reference_versions for full resolution. Never resubmit an existing task, use status instead. Never ask for a key in chat.",
     parameters,
     output: {
       schema: { type: "object", additionalProperties: true },

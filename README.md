@@ -1,7 +1,17 @@
-# Zaikan Studio for DeepSeek Harness
+# Zaikan Studio for DeepSeek Harness (1.12.1)
 
-Version **1.5.2** brings image and video generation into one chat. Open **Infinite canvas** to compare ideas, turn a still into a clip, or capture a frame for the next image. The original single-image editor remains available for detailed revisions. The package name is still `dsh-zaikan-image`.
+Version **1.12.1** brings image and video generation into one chat. Switch between **Workspace** (single-card focus on mobile or compact view) and **Infinite canvas** (spatial layout, multi-branch lineage, storyboard export, and handoff across website, plugin, and Agent). The original single-image editor remains available for detailed revisions. The package name is still `dsh-zaikan-image`.
 Select a work and click the branch icon for **Creative trail**. See input versions in order, frame times and branches. Choose **Compare A/B** for two images or two clips made with the same inputs, order and roles. Navigation and comparison never submit a job or spend credits.
+
+> Note: **1.12.1** is distributed as the website ZIP (`npm` remains `1.6.0` for CLI installs).
+
+## Hand off between website, plugin, and Agent
+
+Switch between **Workspace** and **Infinite canvas** inside the plugin to keep working on the same assets.
+
+1. Select works and click **Handoff → Start handoff**. Verify versions, reference order, and draft proposals, then save a new handoff record. Only selected works, notes, and drafts with their dependencies are included (local drafts, sticky notes, and board layout stay local). Temporary images or audio must be removed or replaced with durable assets first.
+2. Open the record under **Handoff** on another device with the same account to preview, or copy instructions for an authorized Agent (`save_project`, `list_projects`, `get_project`). Handoffs pin exact versions without extending storage retention.
+3. Re-check models, references, and quotes before generating. Creating or opening a handoff never charges credits. Manage or delete handoff records on [www.zaikan.design](https://www.zaikan.design/studio?view=project&handoff=open).
 
 
 [Get an API key](https://www.zaikan.design/agent) · [Models and pricing](https://www.zaikan.design/models) · [Asset library](https://www.zaikan.design/assets) · [Download ZIP](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)
@@ -10,7 +20,7 @@ Select a work and click the branch icon for **Creative trail**. See input versio
 
 Choose one installation method for the Harness profile you use.
 
-**npm** — For the web profile, run the following command to install or update to the latest published version.
+**npm** — The `1.12.1` release is provided via website ZIP (npm remains at `1.6.0`). For npm installs on the web profile:
 
 ```sh
 dsh plugin --profile web add dsh-zaikan-image@latest
@@ -22,7 +32,7 @@ To update a ZIP installation, check the existing folder under **Plugins → Inst
 
 1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, erasing and upscaling. Consider setting a daily limit.
 2. Save the key under **Plugins → Zaikan Studio**. Alternatively, set the `ZAIKAN_API_KEY` environment variable before starting Harness. Keep credentials out of chat.
-3. Restart the profile and send `/zaikan-check` by itself in a main chat. Check for **1.5.2**, the current models and the active approval policy. This local check uploads nothing and uses no credits.
+3. Restart the profile and send `/zaikan-check` by itself in a main chat. Check for **1.12.1**, the current models and the active approval policy. This local check uploads nothing and uses no credits.
 
 ## Make a poster and animate it
 
@@ -31,11 +41,17 @@ Try asking, “Quote a 9:16 poster of a small hillside station at dawn. Keep the
 1. **Set the scene.** Choose **Image**, a model, a ratio and quality. Write the prompt or select an existing work from **Library**, which lists up to 20 recent items. **Upload → Select and upload** immediately uploads the selected files to Zaikan for 2 hours. Each PNG, JPEG or WebP can be up to 10 MB. Each MP4 can be up to 20 MB. Generation has a separate review.
 2. **Explore two ideas.** Choose **Save draft**, change dawn to sunset, then save a second draft. Keep up to eight drafts during this visit. Open **Drafts**, select the ideas to generate, and choose **Review price**. Check each model, prompt, input order, settings and the total before selecting **Confirm generation**. Selected jobs are submitted individually. Saving drafts or dismissing a quote starts no generation.
 3. **Compare results.** Select one card, choose **Compare**, then pick a second card. **Reuse settings** starts another variation. Lines show which inputs led to a result. Moving a card leaves input order intact. Removing a card leaves the library file in place.
-4. **Animate the image.** Choose **Animate** on the preferred poster. This adds the poster and keeps existing references. Clear any other inputs first if you want to use just this poster. Try “A train rolls in slowly. Keep the camera fixed and preserve the lettering on the platform sign.” Check resolution, ratio, duration and the total clip price. To start on that exact image, select a compatible model and enable **Keyframes**.
+4. **Animate the image.** Choose **Animate** on the preferred poster. When other inputs are present, choose whether to replace them or add the poster alongside them. Try “A train rolls in slowly. Keep the camera fixed and preserve the lettering on the platform sign.” Check resolution, ratio, duration and the total clip price. To start on that exact image, select a compatible model and enable **Keyframes**.
 5. **Continue from a frame.** Pause the clip and choose **Capture frame**. The frame stays on this board until you select **Upload only this frame**. Once uploaded, use it as a reference for an image or a new shot. Choose **Full clip** to use the whole video with a compatible model.
 6. **Return to chat.** Select a saved card and choose **Add to chat**. This inserts only the media type, asset ID and version into your existing draft. Return to chat, add instructions such as “Use this revision and switch to a slow camera push,” and send it yourself.
 
-Use **Use as ref** to add more inputs. The arrows in **Inputs** change their order. You can remove one input or clear them all. In keyframe mode, supply a first frame and optionally a last frame. Use a separate draft for ordinary references. Each model has its own limits for reference counts, clip lengths, ratios and output duration.
+Choose **Edit** to work from a particular image. Choose **Add reference** or use **Multi** to pick cards in order. The arrows in **References** change their order. You can remove one input or clear them all. In keyframe mode, supply a first frame and optionally a last frame. Use a separate draft for ordinary references. Each model has its own limits for reference counts, clip lengths, ratios and output duration.
+
+Select the wand to optimize a prompt. **Image to prompt** uses thumbnails of selected reference images to draft a description. Check the preview and apply or undo it. The buttons show the applicable credits. Image and video generation have separate approval steps.
+
+Select **Mark** to draw arrows, outline areas or add text to a local copy. To generate from it, upload the copy. For localized AI edits, open **Tools → Retouch** and check the image version. Confirm the price and choose **Return to board** to bring the revision back to its source.
+
+Each result card shows the available model, prompt and time. Select its caption to copy the full prompt or reuse it. Add tags and search under **History**. If a prompt was never recorded or is unavailable, the board leaves it unknown.
 
 Scroll to zoom. Drag empty space or hold the middle mouse button and drag to pan. Use two fingers to zoom and pan on a touch screen. Double-click an image to inspect it. The zoom percentage resets the view to 100%. **Fit all** brings the cards back into view.
 
@@ -72,8 +88,15 @@ Click a chat image preview or **Open canvas** to use the single-image editor. Yo
 
 You can return to chat after submission. Reopen the same board and select an entry under **Tasks** to locate its card. If progress is unavailable, choose **Check status** or ask the agent to check the original `tsk_` ID. If the task ID has yet to arrive, keep the original card so it can look up that submission. **Never generate again just to check progress.** On an explicit failure, ask for a diagnosis and check delivery and credit adjustments before choosing **Use settings** to prepare a new quote. Closing the canvas does not cancel accepted jobs.
 
-The board stores its layout, asset revisions, task references and selected settings locally by chat and key. Unsaved frames, prompt text and draft proposals are lost when you leave. Changing devices or keys, or clearing local storage, can hide the previous layout. Find originals and retention dates in your Zaikan library. Use **Reload file** to refresh expired media links.
+The board stores its layout, asset revisions, task references and selected settings locally by chat and key. To keep prompts, local annotations, frames, available original uploads and draft proposals across sessions, explicitly choose **History → Checkpoints → Save checkpoint**. Checkpoints stay on this device. They do not extend cloud retention. After two hours, re-upload the saved local copy to use it as a new reference. Restoring a checkpoint does not resubmit tasks. Download irreplaceable originals separately. Changing devices or keys, or clearing local storage, can hide the previous layout. Find originals and retention dates in your Zaikan library. Use **Reload file** to refresh expired media links.
 
 Live keys beginning with `im_live_` create real jobs. Test keys beginning with `im_test_` return simulated results and can still upload selected files. Chat image previews may reach your chat model. **The video tool generates media and provides no video analysis.** A board reference does not send the full video to the chat model. If your model cannot view clips, attach selected stills or describe the intended motion yourself.
 
 To uninstall, remove the saved key in plugin settings and uninstall the plugin. To revoke access, disable or delete that key on the [Zaikan Agent page](https://www.zaikan.design/agent).
+
+## Create a shot sequence from one reference
+
+- Write notes, goals, and product/character labels in **Projects**, then use `@pin` to insert fixed asset versions and constraints into drafts.
+- Under **Tools → Retouch**, use **Mask redraw / inpaint** on static images up to 2.4M pixels (max 3072px side); original pixels outside the mask are preserved and dual-reference quotes are shown before confirmation.
+- Ask the Agent to propose ideas with `zaikan_ideas` (`model_id`, `ratio`, `quality`, `resolution`, `duration`, `frames`, `refs`). Applying drafts never starts paid jobs; check dependencies and prices under **Workflows**.
+- Use **Storyboard** to split scripts into shots, bind videos, trim tail frames for continuation, and export real-time MP4 or WebM clips in the foreground browser tab.

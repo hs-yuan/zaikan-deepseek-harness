@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
-import { accountScope, credential, maxInput, UnknownSubmission, zaikan } from "./zaikan.js";
+import { randomUUID } from "node:crypto";
+import { accountScope, assetId, credential, maxInput, UnknownSubmission, validVersion, zaikan } from "./zaikan.js";
 import { generationParams, generationPlan, quoteResult, reasonFor, taskSummary, unresolved } from "./generation.js";
 
 // The board is a manual Harness command, never a model-facing tool. Commands
@@ -30,17 +31,24 @@ export function sessionDrafts(limit = 20) {
 
 async function upload(ctx,api,dataUrl) {
   if (typeof dataUrl !== "string") throw Error("请选择要上传的文件。");
-  const match = /^data:(image\/(?:png|jpeg|webp)|video\/mp4);base64,/.exec(dataUrl);
-  if (!match) throw Error("支持 PNG、JPEG、WebP 和 MP4 文件。");
+  const match = /^data:(image\/(?:png|jpeg|webp)|video\/mp4|audio\/(?:wav|mpeg));base64,/.exec(dataUrl);
+  if (!match) throw Error("支持 PNG、JPEG、WebP、MP4、MP3 和 WAV 文件。");
   const mime = match[1];
   const video = mime === "video/mp4";
-  const limit = video ? 2 * maxInput : maxInput;
+  const audio = mime.startsWith("audio/");
+  const limit = video ? 2 * maxInput : audio ? 15*1024*1024 : maxInput;
   if (dataUrl.length > match[0].length + Math.ceil(limit / 3) * 4) {
-    throw Error("图片最多 10 MB，视频最多 20 MB。较大视频请从再看资产库添加。");
+    throw Error("图片最多 10 MB，视频最多 20 MB，音频最多 15 MB。较大视频请从再看资产库添加。");
   }
   const raw = dataUrl.slice(match[0].length);
   const data = Buffer.from(raw,"base64");
   if (!data.length || data.length > limit || raw !== data.toString("base64")) throw Error("文件损坏或不完整。");
+  if (audio) {
+    const id = await api.uploadAudio(data,mime);
+    const item = await api.file(id,1);
+    if (item.mime!==mime)throw Error("参考音频格式不一致。");
+    return {...item,kind:"audio"};
+  }
   if (video) {
     if (data.byteLength < 12 || data.toString("ascii",4,8) !== "ftyp") throw Error("请选择有效的 MP4 文件。");
   } else {
@@ -50,8 +58,106 @@ async function upload(ctx,api,dataUrl) {
   return api.file(path.split("/").pop(),1);
 }
 
-export function registerBoard(ctx,policy) {
+// The API key endpoint rebuilds outputs from files owned by this task. An
+// edit must use that exact child, never the newest revision of the asset.
+export function boardEditResult(task,base,test,withFile=false) {
+  const result=taskSummary(task,test,undefined,withFile);
+  if (result.status!=="succeeded") return result;
+  const out=task.response?.outputs?.[0];
+  if (result.kind!=="image" || !assetId.test(base?.asset_id) || !validVersion(base.version) ||
+      result.asset_id!==base.asset_id || !validVersion(out?.version) || out.version<=base.version ||
+      (out.assetId!=null && out.assetId!==base.asset_id) ||
+      (out.taskLogId!=null && out.taskLogId!==task.id) ||
+      (out.parentVersion!=null && out.parentVersion!==base.version)) {
+    return {kind:"image",status:"unknown",task_id:task.id,message:"暂未核实精修版本，请在画布「任务」里查看。"};
+  }
+  return {...result,createdAt:task.createdAt,elapsedMs:task.durationMs};
+}
+
+// Suggestions live only in this conversation. Only resolve aliases against the open board after explicit selection. No quote,
+// URL, confirmation or task argument through this separate, text-only tool.
+function registerIdeas(ctx,render) {
+  const sessions=new WeakMap();
+  const read=(session,scope)=>{
+    const row=sessions.get(session);
+    return row?.scope===scope ? row.items : [];
+  };
+  ctx.tools.register({
+    name:"zaikan_ideas",
+    description:"把待选提示词交给本会话的无限画布。用户要比较方案或分镜时，每项写短标题、image 或 video、完整提示词。保留用户已定的主体和构图，A/B 尽量只改一个变量。指出需要用户决定的差异。可用 model_id、ratio、quality、resolution、duration、frames 说明变化。refs 仅用用户指定的画布别名或已知卡片 ID 数组，按顺序，留空数组表示移除参考。省略字段会沿用当前草稿。不得猜测素材。仅提案，不读图、不上传、不生成、不扣点。等用户选定后才核对参考版本、规格和报价。Send alternative image or video prompts to this chat's canvas for review only. Never use this as approval to generate. A failed task needs status or diagnosis first, not a new submission.",
+    parameters:{type:"object",additionalProperties:false,required:["items"],properties:{
+      items:{type:"array",minItems:1,maxItems:6,items:{type:"object",additionalProperties:false,
+        required:["kind","name","prompt"],properties:{kind:{type:"string",enum:["image","video"]},
+          model_id:{type:"string"},ratio:{type:"string"},duration:{type:"integer",minimum:1,maximum:3600},frames:{type:"boolean"},
+          resolution:{type:"string"},quality:{type:"string"},refs:{type:"array",maxItems:80,items:{type:"string",maxLength:160}},
+          name:{type:"string",minLength:1,maxLength:40},prompt:{type:"string",minLength:1,maxLength:2000}}}},
+    }},
+    output:{schema:{type:"object",additionalProperties:true},render},
+    async execute(args,{agent,signal}){
+      const session=agent?.session;
+      if(!session||session.header?.origin==="subagent")throw Error("请在主会话添加方案。");
+      if(!Array.isArray(args?.items)||args.items.length<1||args.items.length>6||Object.keys(args).length!==1)
+        throw Error("一次可发送 1–6 个提示词方案。");
+      const items=args.items.map(item=>{
+        const {kind,name,prompt}=item??{};
+        if(!["image","video"].includes(kind)||typeof name!=="string"||typeof prompt!=="string"||
+            Object.keys(item).some(key=>!["kind","name","prompt","model_id","ratio","quality","duration","resolution","frames","refs"].includes(key))||
+            (item.model_id!==undefined&&!(typeof item.model_id==="string"&&new RegExp("^"+kind+"/[vi][0-9]+$").test(item.model_id)))||
+            ["ratio","resolution","quality"].some(k=>item[k]!==undefined&&(typeof item[k]!=="string"||!/^[a-zA-Z0-9:_-]{1,32}$/.test(item[k])))||
+            (item.duration!==undefined&&(!Number.isInteger(item.duration)||item.duration<1||item.duration>3600))||
+            (item.frames!==undefined&&typeof item.frames!=="boolean")||
+            (item.refs!==undefined&&(!Array.isArray(item.refs)||item.refs.length>80||item.refs.some(id=>typeof id!=="string"||!/^[\w@.\u3400-\u9fff -]{1,160}$/u.test(id)||/im_(?:live|test)_/i.test(id))))||!name.trim()||name.length>40||!prompt.trim()||prompt.length>2000||
+            /(?:https?|blob|file):|data:[\w+.-]+\/|im_(?:live|test)_|[\0-\x08\x0b\x0c\x0e-\x1f]/i.test(name+" "+prompt))
+          throw Error("请提供方案名、类型和纯文字提示词，不含链接、密钥或素材。");
+        return {...item,id:randomUUID(),kind,name:name.trim(),prompt:prompt.trim()};
+      });
+      const scope=accountScope(await credential(ctx));
+      signal.throwIfAborted();
+      sessions.set(session,{scope,items:[...items,...read(session,scope)].slice(0,12)});
+      return {status:"ideas",items:items.map(({id,name,kind})=>({id,name,kind})),
+        message:"已送到当前会话画布，可选择方案再核价。未上传、未提交、未扣点。"};
+    },
+  });
+  return read;
+}
+
+// The key-authorized task is the source of truth. Never expose raw task JSON,
+// grants or the augmented internal edit prompt to the embedded board.
+async function provenance(api,input) {
+  if(!input.task_id)return {};
+  const task=await api.status(input.task_id);
+  if(input.asset_id!=null||input.version!=null){
+    if(!assetId.test(input.asset_id)||!validVersion(input.version)||
+       !task.response?.outputs?.some(o=>o.assetId===input.asset_id&&o.version===input.version))return {};
+  }
+  const edit=task.request?.params?.edit;
+  const text=edit?edit.instruction:task.prompt;
+  const createdAt=Date.parse(task.createdAt);
+  const elapsed=task.durationMs>0?task.durationMs:Date.parse(task.finishedAt)-createdAt;
+  return {boardOnly:true,model:task.modelId,
+    text:typeof text==="string" ? text.trim().slice(0,8000) : undefined,
+    createdAt:Number.isFinite(createdAt)?createdAt:undefined,
+    elapsedMs:Number.isFinite(elapsed)&&elapsed>0?elapsed:undefined};
+}
+
+// Build the message locally from the stored draft and fresh quote. No client
+// amount, free-form upstream message or signed file URL is echoed.
+function quoteChange(en,previous,next,test) {
+  if(!Number.isSafeInteger(next)||next<=0)return Error(en
+    ?"Could not verify the price. This draft was not submitted. Request a new quote."
+    :"暂时无法核验报价。此方案未提交，请重新询价。");
+  if(test||previous===next)return Error(en
+    ?"Quote details changed. The total is still "+(test?0:next)+" credits. This draft was not submitted. Request a new quote."
+    :"报价信息已变化，合计仍为 "+(test?0:next)+" 点。此方案未提交，请重新询价。");
+  const delta=(next>previous?"+":"−")+Math.abs(next-previous);
+  return Error(en
+    ?"Price changed. "+previous+" → "+next+" credits ("+delta+"). This draft was not submitted. Request a new quote."
+    :"报价已变化。原价 "+previous+" 点，现价 "+next+" 点，差额 "+delta+" 点。此方案未提交，请重新询价。");
+}
+
+export function registerBoard(ctx,policy,render) {
   const pending = sessionDrafts();
+  const ideas=registerIdeas(ctx,render);
   async function run(input,exec) {
     const session = exec.agent?.session;
     if (!session || session.header?.origin === "subagent") throw Error("请在主会话使用画布。");
@@ -66,10 +172,49 @@ export function registerBoard(ctx,policy) {
     const prefs = policy(session);
     const test = key.startsWith("im_test_");
     if (type === "init") {
-      return {scope,image:prefs.model?.model_id ?? null,video:prefs.video?.model_id ?? null,test};
+      return {scope,image:prefs.model?.model_id ?? null,video:prefs.video?.model_id ?? null,test,ideas:ideas(session,scope)};
     }
     if (input.scope && input.scope !== scope) throw Error("账户已变化，请重新打开画布。");
     const api = zaikan(key,signal);
+    if(["relay-list","relay-open","relay-save"].includes(type)){
+      if(input.scope!==scope)throw Error("请重新打开工作区。");
+      return api.project(input);
+    }
+    if(type==="ideas"||type==="provenance"){
+      if(input.scope!==scope)throw Error("请重新打开画布。");
+      return type==="ideas"?{items:ideas(session,scope)}:provenance(api,input);
+    }
+    if (type === "estimates") {
+      if (input.scope !== scope) throw Error("请重新打开画布。");
+      return {prices:await api.estimates(input.items),test};
+    }
+    if (type === "prompt-price" || type === "prompt-preview") {
+      const {model_id,expected_credits,visuals} = input;
+      if (input.scope !== scope || typeof model_id !== "string" || !/^(image\/i|video\/v)\d+$/.test(model_id))
+        throw Error("请重新打开画布并选择模型。");
+      if (type === "prompt-price") {
+        const {credits,enabled,maxChars} = await api.mcp("optimize_prompt",{mode:"quote",model_id});
+        return {model_id,credits,enabled,maxChars,test,boardOnly:true};
+      }
+      // The server revalidates visual roles, model limits, permissions and the
+      // expected price. Never forward a signed file link or a generation draft.
+      if (typeof draft !== "string" || !/^[\w-]{8,60}$/.test(draft) ||
+          !Number.isInteger(expected_credits) || expected_credits < 0 || expected_credits > 999 ||
+          typeof input.prompt !== "string" || !input.prompt.trim() || input.prompt.length > 8000 ||
+          /(?:https?|blob|file):\/\/|data:[\w+.-]+\//i.test(input.prompt) ||
+          (visuals !== undefined && (!Array.isArray(visuals) || !visuals.length || visuals.length > 4 ||
+            visuals.some(v=>!["image","first","last"].includes(v?.role) || !Number.isInteger(v.index) ||
+              typeof v.data !== "string" || v.data.length > 262144 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v.data)))))
+        throw Error("请检查提示词和参考图。");
+      const result = await api.mcp("optimize_prompt",{
+        mode:"preview",model_id,prompt:input.prompt,expected_credits,idempotency_key:"board-"+draft,
+        visuals:visuals?.map(({role,index,data})=>({role,index,data})),
+        reference_images:input.reference_images,reference_videos:input.reference_videos,reference_audios:input.reference_audios,
+        first_frame:input.first_frame,last_frame:input.last_frame,
+        duration_sec:input.duration_sec,aspect_ratio:input.aspect_ratio,
+      });
+      return {prompt:result.prompt,credits:result.credits,imagesRead:result.imagesRead,test,boardOnly:true};
+    }
     if (type === "assets") {
       const limit = input.limit ?? 20;
       if (!Number.isInteger(limit) || limit < 1 || limit > 20) throw Error("一次可查看 1–20 个作品。");
@@ -80,7 +225,9 @@ export function registerBoard(ctx,policy) {
 
     async function status(id,knownKind,model) {
       const task = await api.status(id);
-      const result = taskSummary(task,test,model,true);
+      const result = input.editOf && (type==="lookup"||type==="status")
+        ? boardEditResult(task,input.editOf,test,true)
+        : taskSummary(task,test,model,true);
       if (knownKind && knownKind !== result.kind) throw Error("任务类型不一致。");
       return result;
     }
@@ -118,10 +265,13 @@ export function registerBoard(ctx,policy) {
     };
     check();
     const {spec} = plan;
-    const price = plan.kind === "video" ? await api.quoteVideo(spec) : {credits:await api.quote(spec)};
-    if (!isDeepStrictEqual(price,plan.price)) throw Error("本次报价已变化，未提交。请重新核对价格。");
+    let price;
+    try {
+      price = plan.kind === "video" ? await api.quoteVideo(spec) : {credits:await api.quote(spec)};
+    } catch {throw quoteChange(input.lang==="en",plan.price.credits)}
     if (await credential(ctx) !== key) throw Error("账户已切换，请重新打开画布。");
     check();
+    if (!isDeepStrictEqual(price,plan.price)) throw quoteChange(input.lang==="en",plan.price.credits,price.credits,test);
 
     let id;
     try {
