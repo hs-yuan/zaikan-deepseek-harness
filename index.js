@@ -43,7 +43,7 @@ function references(args, known) {
       !Array.isArray(ids) || !ids.every(id => typeof id === "string" && assetId.test(id)) ||
       !Number.isInteger(recent) || recent < 0 || recent > 5 ||
       [paths.length, ids.length, recent].filter(Boolean).length > 1) {
-    throw new Error("参考图请选一种来源。使用工作区路径、本条消息中的 1–5 张附图，或再看作品编号和版本。");
+    throw new Error("参考图请选一种来源。使用 Harness 当前目录内的本地文件路径、本条消息中的 1–5 张附图，或再看作品编号和版本。");
   }
   const versions = args.reference_versions ?? ids.map(id => known?.get(id));
   if (versions.some(value=>!validVersion(value))) {
@@ -74,7 +74,7 @@ async function promptThumbnails(ctx, images, signal) {
     const thumb = await ctx.attachments.readImageRequest(ref, {width:side, height:side, maxBytes}, signal);
     if (!["image/png","image/jpeg","image/webp"].includes(thumb.mediaType) ||
         thumb.width > side || thumb.height > side || !thumb.data?.byteLength || thumb.data.byteLength > maxBytes)
-      throw Error("缩略图无法读取，请在画布打开图片后再优化。");
+      throw Error("缩略图无法读取，请在「我的项目」打开图片后再优化。");
     visuals.push({role:"image",index:visuals.length + 1,
       data:"data:" + thumb.mediaType + ";base64," + Buffer.from(thumb.data).toString("base64")});
   }

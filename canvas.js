@@ -190,7 +190,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
           index:Number.isSafeInteger(input.board.index)&&input.board.index>0 ? input.board.index : undefined,
         } : undefined;
         if (board && (typeof board.scope!=="string" || !/^[a-f0-9]{64}$/.test(board.scope) ||
-            typeof board.model_id!=="string" || !/^image\/i\d+$/.test(board.model_id))) throw Error("请在无限画布选择生图模型。");
+            typeof board.model_id!=="string" || !/^image\/i\d+$/.test(board.model_id))) throw Error("请在「我的项目」选择生图模型。");
         if (input.type === "prompt-price" || input.type === "prompt-preview") {
           const key = await credential(ctx);
           if (board && board.scope!==accountScope(key)) throw Error("账户已切换，请重新打开画布。");

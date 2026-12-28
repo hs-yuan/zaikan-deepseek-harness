@@ -85,7 +85,7 @@ function registerIdeas(ctx,render) {
   };
   ctx.tools.register({
     name:"zaikan_ideas",
-    description:"把待选提示词交给本会话的无限画布。用户要比较方案或分镜时，每项写短标题、image 或 video、完整提示词。保留用户已定的主体和构图，A/B 尽量只改一个变量。指出需要用户决定的差异。可用 model_id、ratio、quality、resolution、duration、frames 说明变化。refs 仅用用户指定的画布别名、已知卡片 ID 或已确认的 ast_xxx.v1 版本，按顺序，留空数组表示移除参考。可用 layout 表达构图，坐标从左上起按千分比标记。source 只能使用 refs 中相同的图片版本，禁止网址、素材数据或执行指令。构图不会直接发送给生成模型。省略字段会沿用当前草稿。不得猜测素材。仅提案，不读图、不上传、不生成、不扣点。等用户选定后才核对参考版本、规格和报价。Send alternative image or video prompts and optional editable layouts to this chat's canvas for review only. Never use this as approval to generate. A failed task needs status or diagnosis first, not a new submission.",
+    description:"把待选提示词交给本会话的「我的项目」，可在作品视图或无限画布中打开。用户要比较方案或分镜时，每项写短标题、image 或 video、完整提示词。保留用户已定的主体和构图，A/B 尽量只改一个变量。指出需要用户决定的差异。可用 model_id、ratio、quality、resolution、duration、frames 说明变化。refs 仅用用户指定的画布别名、已知卡片 ID 或已确认的 ast_xxx.v1 版本，按顺序，留空数组表示移除参考。可用 layout 表达构图，坐标从左上起按千分比标记。source 只能使用 refs 中相同的图片版本，禁止网址、素材数据或执行指令。构图不会直接发送给生成模型。省略字段会沿用当前草稿。不得猜测素材。仅提案，不读图、不上传、不生成、不扣点。等用户选定后才核对参考版本、规格和报价。Send alternative image or video prompts and optional editable layouts to this chat's canvas for review only. Never use this as approval to generate. A failed task needs status or diagnosis first, not a new submission.",
     parameters:{type:"object",additionalProperties:false,required:["items"],properties:{
       items:{type:"array",minItems:1,maxItems:6,items:{type:"object",additionalProperties:false,
         required:["kind","name","prompt"],properties:{kind:{type:"string",enum:["image","video"]},
@@ -180,18 +180,18 @@ export function registerBoard(ctx,policy,render) {
     if (type === "init") {
       return {scope,image:prefs.model?.model_id ?? null,video:prefs.video?.model_id ?? null,test,ideas:ideas(session,scope)};
     }
-    if (input.scope && input.scope !== scope) throw Error("账户已变化，请重新打开画布。");
+    if (input.scope && input.scope !== scope) throw Error("账户已变化，请重新打开项目。");
     const api = zaikan(key,signal);
     if(["relay-list","relay-open","relay-save"].includes(type)){
-      if(input.scope!==scope)throw Error("请重新打开工作区。");
+      if(input.scope!==scope)throw Error("请重新打开「我的项目」。");
       return api.project(input);
     }
     if(type==="ideas"||type==="provenance"){
-      if(input.scope!==scope)throw Error("请重新打开画布。");
+      if(input.scope!==scope)throw Error("请重新打开项目。");
       return type==="ideas"?{items:ideas(session,scope)}:provenance(api,input);
     }
     if (type === "estimates") {
-      if (input.scope !== scope) throw Error("请重新打开画布。");
+      if (input.scope !== scope) throw Error("请重新打开项目。");
       return {prices:await api.estimates(input.items),test};
     }
     if (type === "prompt-price" || type === "prompt-preview") {
@@ -275,7 +275,7 @@ export function registerBoard(ctx,policy,render) {
     try {
       price = plan.kind === "video" ? await api.quoteVideo(spec) : {credits:await api.quote(spec)};
     } catch {throw quoteChange(input.lang==="en",plan.price.credits)}
-    if (await credential(ctx) !== key) throw Error("账户已切换，请重新打开画布。");
+    if (await credential(ctx) !== key) throw Error("账户已切换，请重新打开项目。");
     check();
     if (!isDeepStrictEqual(price,plan.price)) throw quoteChange(input.lang==="en",plan.price.credits,price.credits,test);
 
@@ -294,7 +294,7 @@ export function registerBoard(ctx,policy,render) {
     }
   }
   ctx.commands.register({
-    name:"zaikan-board",description:"再看无限画布 · Zaikan board",recordInput:false,
+    name:"zaikan-board",description:"再看创作 · 我的项目 · Zaikan projects",recordInput:false,
     async handler(exec) {
       try {
         const input = JSON.parse(exec.rawInput);
