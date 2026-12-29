@@ -1,4 +1,4 @@
-# 再看创作 · DeepSeek Harness 1.16.0
+# 再看创作 · DeepSeek Harness 1.16.3
 
 在主会话里用文字生成图片和视频，或点 **再看创作 → 我的项目**，接着修改已有作品。旧版「再看绘图」沿用同一个安装包 `dsh-zaikan-image`，已有图片仍可用「单图精修」。
 选中作品后点分支图标打开「创作脉络」。可以查看来源版本、参考顺序、截帧时刻和后续分支。同一组素材按相同顺序和用途生成的同类成片可点「并排对比」。定位和对比不提交任务、不扣点。
@@ -22,8 +22,8 @@
 
 1. [下载网站 ZIP](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)，解压到固定目录。在 Harness 的「插件 → 添加插件」中选择 `dsh-zaikan-image` 文件夹。目录内应直接看见 `package.json` 和 `cordis.patch.yml`。保留该目录，按提示重启当前配置。
 2. 在[再看 Agent 页面](https://www.zaikan.design/agent)创建或检查 API Key。生图、标注和批注需要「生成」，生视频需要「视频」，抠图、擦除和变清晰等需要「清理」。建议设置每日限额。
-3. 打开「插件 → 再看创作」，填写密钥并保存。也可以在启动 Harness 前配置环境变量 `ZAIKAN_API_KEY`。切勿在对话中发送密钥。
-4. 在主会话单独发送 `/zaikan-check`。确认显示 **1.16.0**，再核对两个模型与确认方式。检查不上传、不建单、不扣点。
+3. 打开「设置 → Zaikan」或「插件 → 再看创作」，填写密钥，点「测试密钥」核对可用点数，再保存。留空输入框可测试已保存的密钥。测试只查余额，不扣点，不会自动保存或替换原密钥。也可以在启动 Harness 前配置环境变量 `ZAIKAN_API_KEY`。切勿在对话中发送密钥。
+4. 在主会话单独发送 `/zaikan-check`。官网 ZIP 应显示 **1.16.3**。再核对两个模型与确认方式。检查不上传、不建单、不扣点。
 
 **更新 ZIP** 时，在「插件 → 已安装 → 来源信息」找到原目录。完全退出 Harness，覆盖该目录里的文件，再启动同一个配置。避免在目录内嵌套第二层同名文件夹。一般无需重新申请密钥。
 
@@ -33,7 +33,7 @@
 dsh plugin --profile web add ./dsh-zaikan-image
 ```
 
-网站 ZIP 和 npm 独立发布，更新前请备份安装目录。使用 npm 安装的人可运行 `dsh plugin --profile web add dsh-zaikan-image@latest` 获取 npm 上已经发布的最新版。重启后用 `/zaikan-check` 核对实际版本。如果 npm 尚未发布 1.16.0，可通过网站 ZIP 更新。两种安装方式选一种即可。
+网站 ZIP 和 npm 独立发布。新版草图工具随官网 ZIP 1.16.3 提供。npm 版本为 1.16.0，使用 web 配置时可运行 `dsh plugin --profile web add dsh-zaikan-image@1.16.0`，其他配置请替换 web。两种安装方式选一种即可。更新前请备份安装目录，重启后用 `/zaikan-check` 核对对应版本。
 
 ## 从海报到短片
 
@@ -79,7 +79,7 @@ dsh plugin --profile web add ./dsh-zaikan-image
 
 默认逐次确认。桌面版点对应卡片的「确认提交」，网页版在确认框中选「确认本次」再提交。多张卡片可以并存，每张有效一次。没看到确认框时，先单独发送 `/zaikan-manual`，再提出新请求。已有待确认卡可用 `/zaikan-check` 查看对应的指令和一次性确认命令，核对后仅执行所选那一项。不要转发确认码。
 
-「插件 → 再看创作」可调整全局生图提交方式和确认有效期，默认 300 秒，可设 1–86400 秒。会话设置优先，宿主卸载该会话或重启后恢复全局设置。**自动提交会直接上传选中的图片和图层，并按报价扣点。每次视频生成和无限画布提交均需明确确认。** 示例点数仅用于初选，按秒收费的视频请核对本次总价。报价过期、价格或账户变化时须重新确认。
+「设置 → Zaikan」可调整全局生图提交方式和确认有效期，默认 300 秒，可设 1–86400 秒。会话设置优先，宿主卸载该会话或重启后恢复全局设置。**自动提交会直接上传选中的图片和图层，并按报价扣点。每次视频生成和无限画布提交均需明确确认。** 示例点数仅用于初选，按秒收费的视频请核对本次总价。报价过期、价格或账户变化时须重新确认。
 
 ## 先润色视频提示词
 
@@ -117,6 +117,12 @@ dsh plugin --profile web add ./dsh-zaikan-image
 
 ## My projects quick start
 
+For the new sketch tools, install **website ZIP 1.16.3**. The npm package is at **1.16.0**. Choose one method, restart Harness and send `/zaikan-check` in the main chat to verify your installation.
+
+Choose **Sketch** next to the prompt. Drag out a triangle and use the side handles to adjust width or height independently. Tap successive points with the line or curve tool to connect segments. Double-click or choose **Done** to finish, or tap the first point to close the shape. **Steady** smooths as you draw. With **Smart**, pause to preview a shape and lift to accept it. Select a shape to change its stroke, fill or line width. Open the color wheel to adjust opacity.
+
+On desktop, drag a chair from **Shapes** to the table and scroll during the drag to size it. Choose **Repeat**, click the other side, then **Done** and **Flip**. Box-select the furniture and choose **Group** to move it together. **Save copy** creates a local draft. Open it later from **Files**.
+
 In the main chat, open **Zaikan Studio → My projects**. Use **Gallery view** to edit individual works or **Infinite canvas** to arrange related versions. Narrow screens start in Gallery view. Switching keeps your selection, prompt, model, ordered references and notes without submitting a job. Use **Sync** only to hand selected versions to another session or device. Start with **Create image**, upload a file or select a work from your library. A test key returns simulated results. Keep your live key in plugin settings and out of chat.
 
 1. Select a card to focus it. Choose **Edit** for a new version or **Animate** to make a clip. Use **Add reference** to include another image. Review the order in **References** before requesting a price. Video and canvas generation always require confirmation.
@@ -140,19 +146,27 @@ In the main chat, open **Zaikan Studio → My projects**. Use **Gallery view** t
 
 ## 从手绘草图到成片
 
-从「画草图」起步。原笔保留笔迹，防抖会边画边平滑曲线，智能模式会在松手后拉直线条、识别矩形、椭圆、菱形、三角形和箭头。点「这一笔」改形，点「还原」找回笔迹。点画笔旁的百分比调防抖强度。空白画框下方有帆船、商品和双人构图示例，放入后可拖动和修改。
+在提示词旁点「画草图」。试着用三步画一艘帆船。
 
-想要准确的几何轮廓，可以直接打开「图形 → 基础图形」插入三角形。多边形可选 3–24 边，星形可选 4–24 角并调节内径。点「描边」调整颜色、透明度和线宽。线段、箭头及图形还可以切换实线、虚线或点线，选择规整、手绘或速写效果。自由画笔使用连续笔迹。
+1. 选「三角形」拖出帆。选中后拖左右边的手柄调宽窄，拖上下边调高矮。图形库里的组合图案也能这样拉伸。
+2. 选「直线」沿船身逐点画折线，点起点闭合。选「弧线」连续点出几道波浪，双击或点「完成」收笔。只画一段时直接拖动。
+3. 选中帆，在「描边」或「填色」选常用颜色，点线宽按钮改粗细。打开色轮可自选颜色、调不透明度。线段、箭头及图形还可以切换实线、虚线或点线。
+
+喜欢手绘时，选「原笔」保留笔迹，或选「防抖」边画边平滑。点画笔旁的百分比调强度。用「智能」时，画完停笔片刻，看到满意的形状再松手。快速松手只防抖。点「这一笔」改形，点「还原」找回笔迹。
+
+「图形 → 基础图形」里还可选 3–24 边的多边形，或选 4–24 角的星形并调节内径。
 
 点「图形」可从基础图形、人物、箭头、场景、道具、动物、交通、家居、景别构图九类中选取图形，支持中英文搜索。选定颜色再点图形，拖动、旋转或缩放整组。点「标注」改名称、锁定位置或绑定参考。箭头用于说明活动方向，九宫格、辅助线和箭头都不会进入导出的 PNG。最近使用只保留图形编号，禁用本机存储时不会跨次保留。
 
 「按构图重绘」只借用位置和大小，「保留笔触」沿用手绘线条。检查预览，填写场景说明，返回生图草稿确认报价。**选定满意的成图版本后再做视频。** 只使用这张成图作为本次视频参考，原来的草图不进入视频。描述主体动作和镜头，或用箭头编排走位，核对视频价格后再提交。
 
+电脑端试试摆一对桌椅。打开「图形」，搜「椅子」，把它拖到桌边，拖动时滚轮调大小。选中椅子，点「连续复制」，在桌子另一侧点一下。点「完成」后选「左右翻转」就能让两把椅子相对。用「选择」框选桌椅，点「组合」可一起移动。
+
 ### 画幅和预设
 
 - 在草图顶部选择画面比例。已有图形会等比适配，点「下一步」检查构图并应用，生成设置会同步更新。可用比例随模型变化。
-- 用九宫格、中心十字、黄金分割、对角线、细网格或安全区辅助排版。点选图形，打开「描边」或「背景」即可挑色和分别调整不透明度。
-- 点顶部保存图标可保存、另存、打开草稿，或把构图存成分组预设。使用预设时会创建副本。
+- 用九宫格、中心十字、黄金分割、对角线、细网格或安全区辅助排版。点选图形，打开「描边」或「填色」即可挑色和分别调整不透明度。
+- 电脑端点「快存副本」或按 Ctrl / ⌘ + S 新建本机副本。点「文件」可命名、另存、打开草稿，或把构图存成分组预设。使用预设时会创建副本。
 - 「提示词」和「本次参考」旁各有一个预设入口。可以分组、查找和更新。参考图预设只保存图片，使用时请确认本次模型允许的数量和顺序。
 - 草稿和预设保存在当前设备的本地存储中。网页和插件分别保存，清除本地数据会丢失这些内容。
 

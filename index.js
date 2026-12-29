@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { assetId, assetUrl, credential, maxInput, rememberImage, seenVersions, taskId, UnknownSubmission, validVersion, zaikan } from "./zaikan.js";
+import { assetId, assetUrl, credential, registerConnection, maxInput, rememberImage, seenVersions, taskId, UnknownSubmission, validVersion, zaikan } from "./zaikan.js";
 import { registerBoard } from "./board.js";
 import { imageParams, imageSpec, registerVideo, taskSummary, unresolved } from "./generation.js";
 import { registerCanvas } from "./canvas.js";
@@ -289,6 +289,7 @@ function present(result) {
 }
 
 export function apply(ctx, config) {
+  registerConnection(ctx);
   const prefs = preferences(ctx, config);
   const confirm = registerConfirmations(ctx, present, prefs);
   registerBoard(ctx,prefs.policy,render);

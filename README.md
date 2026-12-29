@@ -1,9 +1,9 @@
-# Zaikan Studio for DeepSeek Harness (1.16.0)
+# Zaikan Studio for DeepSeek Harness (1.16.3)
 
 Generate images and videos in chat, or click **Zaikan Studio → My Projects** to continue editing existing works. The package name remains `dsh-zaikan-image`, and existing images can still be refined in **Single-image retouch**.
 Select a work and click the branch icon for **Creative trail**. See input versions in order, frame times and branches. Choose **Compare A/B** for two images or two clips made with the same inputs, order and roles. Navigation and comparison never submit a job or spend credits.
 
-> Note: Website ZIP and npm are released separately (`dsh-zaikan-image@1.16.0`). Back up your plugin directory before updating.
+> Note: Website ZIP (**1.16.3**, with the latest sketch tools) and npm (**1.16.0**) are released separately. Back up your plugin directory before updating.
 
 ## Works view, Infinite canvas, and Cross-device Handoff
 
@@ -26,7 +26,7 @@ Within the same project, click **Works view** or **Infinite canvas** at the top 
 
 Choose one installation method for the Harness profile you use.
 
-**npm** — Website ZIP and npm are released independently. Back up your install folder before updating, then install or update the latest npm release on your web profile (`dsh-zaikan-image@1.16.0`):
+**npm** — Website ZIP (`1.16.3`, including the latest sketch tools) and npm (`1.16.0`) are released independently. Back up your install folder before updating, or run the npm command on your web profile:
 
 ```sh
 dsh plugin --profile web add dsh-zaikan-image@latest
@@ -37,8 +37,8 @@ dsh plugin --profile web add dsh-zaikan-image@latest
 To update a ZIP installation, check the existing folder under **Plugins → Installed → Source info**. Quit Harness, replace the files inside that folder, and restart the same profile. Avoid creating a second nested plugin folder.
 
 1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, erasing and upscaling. Consider setting a daily limit.
-2. Save the key under **Plugins → Zaikan Studio**. Alternatively, set the `ZAIKAN_API_KEY` environment variable before starting Harness. Keep credentials out of chat.
-3. Restart the profile and send `/zaikan-check` by itself in a main chat. Check for **1.16.0**, the current models and the active approval policy. This local check uploads nothing and uses no credits.
+2. Open **Settings → Zaikan** or **Plugins → Zaikan Studio**, enter your key, click **Test key** to verify available credits without saving/replacing or charging, then save. Leave the input blank to test an already-saved key. Alternatively, set `ZAIKAN_API_KEY` before starting Harness. Keep credentials out of chat.
+3. Restart the profile and send `/zaikan-check` by itself in a main chat. Website ZIP should show **1.16.3** (npm shows **1.16.0**); check the current models and approval policy. This local check uploads nothing and uses no credits.
 
 ## Make a poster and animate it
 
@@ -109,11 +109,16 @@ To uninstall, remove the saved key in plugin settings and uninstall the plugin. 
 
 ## From hand-drawn sketch to final image & clip
 
-Start from **Draw sketch**. Choose **Raw stroke**, live **Stabilizer** (adjustable percentage), or **Smart shapes** (auto-straightens lines and recognizes rectangles, ovals, diamonds, triangles, and arrows on release). Starter templates (sailboat, product shot, two-person framing) appear under an empty frame.
+Click **Draw sketch** next to the prompt box. Try drawing a sailboat in three quick steps:
 
-- **Basic Shapes, 9-category library & callouts**: Open **Shapes → Basic Shapes** to insert exact triangles, 3–24 side polygons, or 4–24 point stars with adjustable inner radius. Configure stroke color, opacity, line width, solid/dashed/dotted patterns, and clean/hand-drawn/sketch textures. Browse all 9 categories (Basic Shapes, People, Arrows, Scenes, Props, Animals, Vehicles, Interiors, Framing) with bilingual search. Click **Callouts** to rename elements, lock positions, or pin reference images. Directional arrows show motion or camera blocking—grids, guides, and arrows never appear in exported PNGs.
+1. Select **Triangle** and drag out a sail; drag left/right or top/bottom edge handles to stretch width/height independently (works on library groups too).
+2. Select **Line** to plot a polyline hull (click start point to close), or **Curve** to place wave points and double-click / click **Done**.
+3. Pick preset **Stroke** / **Fill** colors, adjust line width, or open the color wheel for custom color & opacity; switch lines, arrows, and shapes between solid, dashed, or dotted strokes.
+
+- **Freehand, Stabilizer & Smart Snap**: Use **Raw stroke** or live **Stabilizer** (adjustable percentage), or **Smart shapes** (pause briefly at the end of a stroke until the snapped preview appears—quick release applies smoothing only; tap **This stroke** / **Revert** anytime).
+- **Basic Shapes, 9-category library & callouts**: Open **Shapes → Basic Shapes** for exact triangles, 3–24 side polygons, or 4–24 point stars with adjustable inner radius. Browse all 9 categories (Basic Shapes, People, Arrows, Scenes, Props, Animals, Vehicles, Interiors, Framing) with bilingual search. On desktop, select a prop (e.g. a chair), use **Duplicate repeatedly** (`连续复制`), **Flip horizontal** (`左右翻转`), and **Group** (`组合`) to move sets together. Click **Callouts** to rename elements, lock positions, or pin reference images. Directional arrows show motion or camera blocking—grids, guides, and arrows never appear in exported PNGs.
 - **Redraw by layout vs. Keep strokes**: Choose **Redraw by layout** to use position and scale only, or **Keep strokes** to preserve your hand-drawn lines. Check the preview, add scene context, and confirm the quote. Select a final generated image before animating it—only that selected still enters video generation (the raw sketch is never sent as a video first frame).
-- **Aspect ratios, guides & presets**: Switch aspect ratios with proportional fitting, toggle rule-of-thirds / crosshair / golden ratio / diagonals / fine grid / safe zone overlays, adjust stroke and background opacities, and save composition/prompt/reference presets locally on this device.
+- **Aspect ratios, guides & presets**: Switch aspect ratios with proportional fitting, toggle rule-of-thirds / crosshair / golden ratio / diagonals / fine grid / safe zone overlays, press **Ctrl / ⌘ + S** (`Quick save copy` / `快存副本`) on desktop or open **File** to save/load drafts and presets locally on this device.
 
 ### Callouts and motion blocking
 

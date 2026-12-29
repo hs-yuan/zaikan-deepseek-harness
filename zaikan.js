@@ -50,6 +50,7 @@ function apiError(response, body) {
   const code = body?.error?.code;
   const label = typeof code === "string" && Object.hasOwn(hints, code) ? code : "HTTP " + response.status;
   const error=new Error("再看 " + label + "。 " + (hints[label] || "请在再看任务中心核对记录。"));
+  error.checkCode = label==="KEY_INACTIVE" ? label : response.status===401 ? "UNAUTHORIZED" : response.status===403 && label.startsWith("HTTP") ? "FORBIDDEN" : response.status===429 ? "RATE_LIMITED" : label;
   const details=body?.error?.details;
   if(details?.retryable===false&&typeof details.taskId==="string"&&taskId.test(details.taskId))
     error.receipt=details.taskId;
@@ -184,6 +185,7 @@ export function zaikan(key, signal) {
       const raw = await response.text();
       let payload = null;
       const contentType = response.headers.get("content-type") ?? "";
+      if (!response.ok && !contentType.includes("json") && !contentType.includes("text/event-stream")) throw apiError(response);
       if (contentType.includes("text/event-stream")) {
         const line = raw.split(/\r?\n/).find(l => l.startsWith("data:"));
         payload = line ? JSON.parse(line.slice(5).trim()) : null;
@@ -211,7 +213,7 @@ export function zaikan(key, signal) {
       const data = await api("/v1/models", undefined, false);
       if (kind === "video") {
         const limit = data.policy?.maxVideoSeconds;
-        return data.models.filter(m => m.enabled && m.scope === "video" && /^video\/v\d+$/.test(m.id)).map(m => {
+        return data.models.filter(m => m.enabled && m.health?.health !== "down" && m.health?.enabled !== false && m.scope === "video" && /^video\/v\d+$/.test(m.id)).map(m => {
           const p = m.videoProfile ?? {};
           const duration_max = Math.min(m.durationMax, limit < 30 ? limit : 60);
           const duration_min = m.durationMin;
@@ -355,4 +357,49 @@ export function zaikan(key, signal) {
       return { data: Buffer.concat(chunks), mime };
     },
   };
+}
+
+// Settings-only read. Do not send credentials via chat, commands or tool results.
+// The host resolves saved keys locally and only returns a bounded status.
+export async function checkConnection(ctx, candidate) {
+  if (typeof candidate !== "string" || candidate.length > 1024) return {status:"format"};
+  const draft = candidate.trim();
+  let key;
+  try { key = draft || (await ctx.credentials.resolve("ZAIKAN_API_KEY"))?.value?.trim(); }
+  catch { return {status:"store"}; }
+  if (!key) return {status:"missing"};
+  if (!/^im_(live|test)_[\w-]+$/.test(key)) return {status:"format"};
+  try {
+    const result = await zaikan(key, AbortSignal.timeout(9000)).mcp("get_wallet_balance");
+    const credits = result?.wallet?.totalCredits;
+    if (!Number.isSafeInteger(credits) || credits < 0) return {status:"unavailable"};
+    return {status:"ok",mode:key.startsWith("im_test_")?"test":"live",credits};
+  } catch (error) {
+    const code=error?.checkCode;
+    const status = ({UNAUTHORIZED:"invalid",KEY_INACTIVE:"inactive",FORBIDDEN:"denied",
+      SCOPE_NOT_ALLOWED:"scope",QUOTA_EXCEEDED:"quota",RATE_LIMITED:"limited"})[code];
+    return {status: typeof status==="string" ? status : error?.name==="TimeoutError" ? "timeout":"unavailable"};
+  }
+}
+
+export function registerConnection(ctx) {
+  ctx.inject?.(["typert"], scope => {
+    const service = "zaikanConnection";
+    const bridge = {check: candidate => checkConnection(ctx, candidate)};
+    bridge.typertRemote = Object.freeze({service:bridge,serviceKey:service,namespace:service});
+    scope.provide(service, bridge);
+    scope.typert.register({
+      package:"dsh-zaikan-image", face:"host", model:{}, schemas:[],
+      invocations:[{
+        id:service+"/check",service,namespace:service,method:"check",invocation:{kind:"direct"},
+        parameters:[{name:"candidate",wire:"candidate",source:"json",codec:{
+          mode:"strict",typeSymbol:"string",create:()=>({parse(value){
+            if(typeof value!=="string"||value.length>1024)throw Error("Invalid key format");
+            return value;
+          }}),
+        }}],
+        result:{mode:"src-json"},
+      }],
+    });
+  });
 }
