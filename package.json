@@ -1,6 +1,6 @@
 {
   "name": "dsh-zaikan-image",
-  "version": "1.16.3",
+  "version": "1.16.9",
   "private": true,
   "type": "module",
   "description": "Create images and videos on an infinite canvas in DeepSeek Harness. Compare versions and bring selected references into chat.",
@@ -27,9 +27,7 @@
     "icon.svg",
     "README.md",
     "board.js",
-    "generation.js",
-    "README.zh-CN.md",
-    "LICENSE"
+    "generation.js"
   ],
   "dsh": {
     "bundle": {
@@ -41,6 +39,7 @@
       "inject": [
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-settings",
         "@deepseek-ai/dsh-client-ui-chat",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-tool",
@@ -48,28 +47,5 @@
         "@deepseek-ai/dsh-api-session-controller"
       ]
     }
-  },
-  "license": "MIT",
-  "homepage": "https://www.zaikan.design/agent",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/hs-yuan/zaikan-deepseek-harness.git"
-  },
-  "bugs": {
-    "url": "https://github.com/hs-yuan/zaikan-deepseek-harness/issues"
-  },
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "deepseek-harness",
-    "ai-image",
-    "image-editing",
-    "canvas",
-    "zaikan",
-    "ai-video",
-    "infinite-canvas"
-  ],
-  "scripts": {
-    "test": "node --test test/*.test.mjs"
   }
 }

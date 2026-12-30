@@ -220,7 +220,7 @@ export function zaikan(key, signal) {
           const default_duration = p.defaultDuration >= duration_min && p.defaultDuration <= duration_max
             ? p.defaultDuration : duration_min;
           return {
-            model_id:m.id, name:m.nameZh, name_en:m.nameEn, ratios:m.ratios,
+            model_id:m.id, recentTasks:m.health?.recentTasks, name:m.nameZh, name_en:m.nameEn, ratios:m.ratios,
             resolutions:m.resolutions, default_resolution:m.defaultResolution,
             duration_min, duration_max, default_duration, duration_step:p.durationStep ?? 1,
             max_references:m.maxReferenceImages, max_videos:m.maxReferenceVideos ?? 0,
@@ -235,7 +235,8 @@ export function zaikan(key, signal) {
         }).filter(m => m.duration_max >= m.duration_min);
       }
       return data.models.filter(m => m.scope === "gen" && m.enabled).map(m => ({
-        model_id: m.id, name: m.nameZh, name_en: m.nameEn, ratios: m.ratios, quality: m.qualityLevels,
+        model_id: m.id, recentTasks:m.health?.recentTasks, name: m.nameZh, name_en: m.nameEn, ratios: m.ratios, quality: m.qualityLevels,
+        ...(["image/i18","image/i19"].includes(m.id) && m.qualityLevels?.includes("2k") && m.qualitySurcharge?.["2k"]===0 && m.qualitySurcharge?.["1k"]===0 && {default_quality:"2k"}),
         max_references: m.maxReferenceImages,
         formats: m.outputFormats,
         ...(m.health?.avgLatencyMs>0 && {wait_seconds:Math.ceil(m.health.avgLatencyMs/1000)}),
