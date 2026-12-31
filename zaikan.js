@@ -31,7 +31,7 @@ const maxOutput = 50 * 1024 * 1024;
 const hints = {
   UNAUTHORIZED: "请检查插件里的再看 API Key。",
   KEY_INACTIVE: "密钥已停用，请在插件里更换。",
-  SCOPE_NOT_ALLOWED: "请检查密钥权限。生图需要「生成」，视频需要「视频」，抠图、擦除和变清晰还需「清理」。",
+  SCOPE_NOT_ALLOWED: "请检查密钥权限。生图需要「生成」，视频需要「视频」，抠图、去水印和变清晰还需「清理」。",
   ASSET_STORAGE_FULL: "空间已满，请清理再看资产库和回收站。",
   TEMP_STORAGE_FULL: "临时素材空间已满，请稍后重试。",
   NOT_FOUND: "请核对任务或素材版本是否仍可用，以及当前密钥是否正确。",
@@ -135,7 +135,7 @@ export function zaikan(key, signal) {
     const options = { headers, method: body ? "POST" : "GET", body: JSON.stringify(body) };
     // A lost response can mean a task was accepted. Replay only this exact
     // idempotent body, once. A business rejection is never retried.
-    const replayable = path === "/v1/tasks/create" || path === "/v1/tasks/canvas"
+    const replayable = path === "/v1/tasks/native" || path === "/v1/tasks/create" || path === "/v1/tasks/canvas"
       ? body?.idempotencyKey || body?.idempotency_key : null;
     for (let attempt = 0; ; attempt++) {
       let response;
@@ -234,11 +234,14 @@ export function zaikan(key, signal) {
           };
         }).filter(m => m.duration_max >= m.duration_min);
       }
-      return data.models.filter(m => m.scope === "gen" && m.enabled).map(m => ({
+      const native = key?.startsWith("im_test_") ? [] : data.tokenModels ?? [];
+      return [...data.models,...native].filter(m => m.scope === "gen" && m.enabled).map(m => ({
         model_id: m.id, recentTasks:m.health?.recentTasks, name: m.nameZh, name_en: m.nameEn, ratios: m.ratios, quality: m.qualityLevels,
         ...(["image/i18","image/i19"].includes(m.id) && m.qualityLevels?.includes("2k") && m.qualitySurcharge?.["2k"]===0 && m.qualitySurcharge?.["1k"]===0 && {default_quality:"2k"}),
         max_references: m.maxReferenceImages,
         formats: m.outputFormats,
+        ...(m.billing==="tokens"?{billing:"tokens",tariff:m.tariff,sample_credits:m.hold,prompt_limit:m.promptLimit,transparent:false}:
+          m.gptQualityOptions?{gpt_qualities:m.gptQualityOptions}:{}),
         ...(m.health?.avgLatencyMs>0 && {wait_seconds:Math.ceil(m.health.avgLatencyMs/1000)}),
         ...(Number.isSafeInteger(m.samplePrice?.credits) && m.samplePrice.credits > 0 && { sample_credits: m.samplePrice.credits }),
         requires_reference: m.requiresReferenceImage ?? (m.id === "image/i03"),
@@ -251,7 +254,7 @@ export function zaikan(key, signal) {
       // prompt, attachment IDs, temporary grants or the account credential.
       const fields = {
         model_id:/^(image\/i|video\/v)\d+$/,aspect_ratio:/^(auto|adaptive|source|match_input_image|\d{1,5}:\d{1,5})$/,
-        format:/^(png|jpe?g|webp|gif|svg)$/,quality:/^[124]k$/,resolution:/^\d{1,4}[kp]$/,reference_source:/^platform$/,
+        gpt_quality:/^(auto|low|medium|high)$/,format:/^(png|jpe?g|webp|gif|svg)$/,quality:/^[124]k$/,resolution:/^\d{1,4}[kp]$/,reference_source:/^platform$/,
       };
       const allowed = ([k,v]) => Object.hasOwn(fields,k) ? typeof v==="string" && fields[k].test(v) :
         ["frames","transparent"].includes(k) ? typeof v==="boolean" :
@@ -261,6 +264,15 @@ export function zaikan(key, signal) {
         items.some(row=>!row?.model_id || !Object.entries(row).every(allowed))) throw Error("请检查报价参数。");
       const data = await api("/v1/models/estimates", {items}, false);
       return data.prices;
+    },
+
+    async tokenQuote(spec,model) {
+      if(!key?.startsWith("im_live_"))throw Error("按量版需要正式生图密钥。");
+      const result=await api("/v1/models/estimate",spec,false);
+      const size={"1:1":"1024x1024","2:3":"1024x1536","3:2":"1536x1024"}[spec.aspect_ratio];
+      if (!validVersion(result.credits) || result.billing!=="tokens" || !model.tariff ||
+        result.native_tariff!==model.tariff || !size || size!==result.size) throw Error("预扣报价已变化，请重新询价。");
+      return {credits:result.credits,billing:"tokens",tariff:model.tariff,size};
     },
 
     async quote(spec) {
@@ -311,9 +323,12 @@ export function zaikan(key, signal) {
       return assetUrl(grant.assetId);
     },
 
-    async create(modelId, params, expectedCredits, draft = randomUUID()) {
+    async create(modelId, params, expectedCredits, draft = randomUUID(), price) {
       const idempotencyKey = "dsh-" + draft;
-      const { task } = await api("/v1/tasks/create", {modelId, params, expectedCredits, idempotencyKey});
+      const { task } = price?.billing==="tokens"
+        ? await api("/v1/tasks/native",{prompt:params.prompt,tariff:price.tariff,size:price.size,
+          ...(params.referenceImages?.length&&{referenceImages:params.referenceImages}),expectedCredits,idempotencyKey})
+        : await api("/v1/tasks/create", {modelId, params, expectedCredits, idempotencyKey});
       if (!taskId.test(task?.id)) throw new UnknownSubmission(idempotencyKey);
       return task.id;
     },
@@ -333,6 +348,7 @@ export function zaikan(key, signal) {
         if (attempt) await delay(5_000,undefined,{signal});
         const { task } = await api("/v1/tasks/" + id);
         if (task?.id !== id || !/^(image\/i\d+|video\/v\d+|tool\/t0[1-6])$/.test(task.modelId)) throw new Error("无效的生成任务。");
+        if(task.request?.billing==="tokens" && /^image\/i9[0-6]$/.test(task.request.editionId)) task.modelId=task.request.editionId;
         if (!wait || attempt>=6 || !["queued","processing"].includes(task.status)) return task;
       }
     },

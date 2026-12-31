@@ -20,6 +20,8 @@ const parameters = {
     model_id: { type: "string", description: "Public Zaikan image model. The chat’s pinned drawing model takes priority. Otherwise defaults to image/i17 (GPT Image 2.6). Use models for other choices." },
     ratio: { type: "string", description: "Supported aspect ratio such as 1:1, 16:9, 9:16 or auto." },
     quality: { type: "string", enum: ["1k", "2k", "4k"], description: "Use a quality listed for the chosen model. Defaults to 1k when available." },
+    gpt_quality:{type:"string",enum:["auto","low","medium","high"],description:"Choose a listed rendering quality. Independent of resolution."},
+    format:{type:"string",enum:["png","jpeg","svg"],description:"Use listed formats. SVG requires text only and auto quality."},
     transparent_background: { type: "boolean", description: "Request PNG with native transparency." },
     referenced_image_paths: { type: "array", items: { type: "string" }, description: "User-selected PNG, JPEG or WebP paths inside this workspace, in order." },
     num_last_images_to_include: { type: "integer", description: "Use 1–5 images attached to the latest user message only, oldest first. For any earlier work use an explicit asset ID and version. Omit for new images. For optimize only, omit to read current attachments or pass 0 for text only." },
@@ -202,14 +204,14 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
   if (previews.length) refs.count = previews.length;
   const selected = agent && policy(agent.session).model;
   const models = await api.models();
-  const model = models.find(m => m.model_id === (selected?.model_id ?? args.model_id ?? "image/i17"));
+  const model = models.find(m => m.model_id === (selected?.model_id ?? args.model_id ?? (args.transparent_background || args.format==="svg" ? "image/i19" : "image/i17")));
   if (!model && selected) throw new Error("本会话选定的模型暂不可用，点「再看创作」换一个模型。未自动切换或扣点。");
   if (!model) throw new Error("该绘图模型暂不可用，请用 models 查询可用模型。");
   const spec = imageSpec(model,args,refs.count);
   const {aspect_ratio:ratio,quality,transparent,format} = spec;
   if (action==="optimize") {
     if(!agent) throw Error("请在主会话中使用提示词优化。");
-    const model_id=model.model_id;
+    const model_id=model.billing==="tokens"?"image/i19":model.model_id;
     const price=await api.mcp("optimize_prompt",{mode:"quote",model_id});
     if(!price.enabled || !Number.isInteger(price.credits) || price.credits<0) throw Error("提示词优化暂不可用。");
     if(price.credits || accepted) {
@@ -228,9 +230,12 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
       refs.count ? "\n仅参考文字与素材数量。如需识图，请在本条消息附图或在画布点魔法棒。" : "";
     return {...draft,status:"prompt_preview",message:draft.prompt+note};
   }
-  const credits = await api.quote(spec);
+  const token=model.billing==="tokens";
+  if(token && args.prompt?.trim().length>500) throw Error("满血版提示词最多 500 字。");
+  const price=token ? await api.tokenQuote(spec,model) : {credits:await api.quote(spec)};
+  const {credits}=price;
   if (agent && selected !== policy(agent.session).model) throw Error("绘图模型已切换，请重新询价。");
-  if (action === "quote") return { status: "quoted", ...spec, model_name: model.name, model_name_en: model.name_en, credits };
+  if (action === "quote") return { status: "quoted", ...spec, model_name: model.name, model_name_en: model.name_en, credits,...(token&&{billing:"tokens",maximumHold:credits}) };
   if (!agent) throw new Error("请从 DeepSeek Harness 会话中调用绘图。");
 
   if (!test || refs.count || accepted) {
@@ -238,18 +243,18 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
     const files = refs.paths.join(", ");
     const assets = refs.ids.map((id,i)=>id + (refs.versions[i] ? " v" + refs.versions[i] : "")).join(", ");
     const zh = "再看创作 · 图片 · " + settings + (transparent ? " · 透明背景" : "") + " · " +
-      (test ? "测试模式，0 点" : credits + " 点") +
+      (test ? "测试模式，0 点" : token?"最多预扣 "+credits+" 点，按实际 Token 退差额":credits + " 点") +
       (refs.recent ? "。将上传本条消息中的 " + refs.recent + " 张图片" : "") +
       (files ? "。将上传 " + files : "") + (assets ? "。使用站内作品 " + assets : "");
     const en = "Zaikan · " + settings + (transparent ? " · Transparent" : "") + " · " +
-      (test ? "Test, 0 credits" : credits + " credits") +
+      (test ? "Test, 0 credits" : token?"Hold up to "+credits+" credits. Unused credits returned.":credits + " credits") +
       (refs.recent ? ". Upload the last " + refs.recent + " image(s) from the current message" : "") +
       (files ? ". Upload " + files : "") + (assets ? ". Reuse " + assets : "");
     const prompt = args.prompt.trim();
     const describe = text => ({ zh: zh + "\n发送指令「" + text + "」", en: en + '\nSend prompt “' + text + '”' });
     const displayReason = describe(prompt);
     const stopped = await confirm({ agent, toolName, callId, reason: zh, displayReason, signal },
-      { key, spec, versions:refs.versions, credits:test ? 0 : credits, quoted:credits, recent:refs.recent },
+      { key, spec,...(token&&{tokenPrice:price}), versions:refs.versions, credits:test ? 0 : credits, quoted:credits, recent:refs.recent },
       (next, snapshot, replacement) => execute(ctx, replacement ? { ...args, prompt: replacement } : args, next, confirm, policy, snapshot),
       accepted, { prompt, describe, summary: { zh, en } });
     if (stopped) return stopped;
@@ -262,7 +267,7 @@ async function execute(ctx, args, exec, confirm, policy, accepted) {
   }
   if (await credential(ctx) !== key || selected !== policy(agent.session).model) throw Error("绘图模型或账户已切换，未提交生成任务。请重新询价。");
   try {
-    const id = await api.create(spec.model_id,imageParams(spec,args.prompt.trim(),urls),credits);
+    const id = await api.create(spec.model_id,imageParams(spec,args.prompt.trim(),urls),credits,undefined,price);
     return complete(id,model,!accepted);
   } catch (error) {
     if (error instanceof UnknownSubmission) return unresolved(error.draft,"image");

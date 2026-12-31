@@ -199,7 +199,7 @@ export function registerBoard(ctx,policy,render) {
       if (input.scope !== scope || typeof model_id !== "string" || !/^(image\/i|video\/v)\d+$/.test(model_id))
         throw Error("请重新打开画布并选择模型。");
       if (type === "prompt-price") {
-        const {credits,enabled,maxChars} = await api.mcp("optimize_prompt",{mode:"quote",model_id});
+        const {credits,enabled,maxChars} = await api.mcp("optimize_prompt",{mode:"quote",model_id:/^image\/i9[0-6]$/.test(model_id)?"image/i19":model_id});
         return {model_id,credits,enabled,maxChars,test,boardOnly:true};
       }
       // The server revalidates visual roles, model limits, permissions and the
@@ -213,7 +213,7 @@ export function registerBoard(ctx,policy,render) {
               typeof v.data !== "string" || v.data.length > 262144 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v.data)))))
         throw Error("请检查提示词和参考图。");
       const result = await api.mcp("optimize_prompt",{
-        mode:"preview",model_id,prompt:input.prompt,expected_credits,idempotency_key:"board-"+draft,
+        mode:"preview",model_id:/^image\/i9[0-6]$/.test(model_id)?"image/i19":model_id,prompt:input.prompt,expected_credits,idempotency_key:"board-"+draft,
         visuals:visuals?.map(({role,index,data})=>({role,index,data})),
         reference_images:input.reference_images,reference_videos:input.reference_videos,reference_audios:input.reference_audios,
         first_frame:input.first_frame,last_frame:input.last_frame,
@@ -273,7 +273,7 @@ export function registerBoard(ctx,policy,render) {
     const {spec} = plan;
     let price;
     try {
-      price = plan.kind === "video" ? await api.quoteVideo(spec) : {credits:await api.quote(spec)};
+      price = plan.kind === "video" ? await api.quoteVideo(spec) : plan.model.billing==="tokens"?await api.tokenQuote(spec,plan.model):{credits:await api.quote(spec)};
     } catch {throw quoteChange(input.lang==="en",plan.price.credits)}
     if (await credential(ctx) !== key) throw Error("账户已切换，请重新打开项目。");
     check();
@@ -281,7 +281,7 @@ export function registerBoard(ctx,policy,render) {
 
     let id;
     try {
-      id = await api.create(spec.model_id,generationParams(plan),price.credits,draft);
+      id = await api.create(spec.model_id,generationParams(plan),price.credits,draft,price);
     } catch (error) {
       if (error instanceof UnknownSubmission) return unresolved(draft,plan.kind);
       throw error;

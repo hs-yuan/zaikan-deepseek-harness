@@ -27,7 +27,7 @@ export function preferences(ctx, config = {}) {
       const pinned = selection(scope?.session).model?.model_id;
       const video = selection(scope?.session).video?.model_id;
       return "再看 · 图像与视频创作偏好\n" + instructions + "\n" +
-        (pinned ? "用户在当前会话固定了 " + pinned + "，生图、询价和生成式画布编辑以此为准。想切换时请用户点再看创作选择模型。\n" : "") +
+        (pinned ? "用户在当前会话固定了 " + pinned + "，生图、询价和生成式画布编辑以此为准。想切换时请用户点「再看」选择模型。\n" : "") +
         (video ? "当前会话已固定视频模型 " + video + "。\n" : "") +
         "视频请用 zaikan_video。每条先按规格询价，再由本人独立确认。仅使用用户选择的素材和版本，区分普通参考图、首尾帧、参考视频。再看不读取或理解视频。无法读取时请用户在画布选择画面或描述动作，切勿臆测镜头。\n" +
         "先区分创意、分镜、提示词草稿和实际生成。保留人物与商品特征、字面文案和参考编号。仅润色时用 optimize，将结果作为草稿交给用户，不接着生成。画布魔法棒可结合图片优化。失败先用 diagnose 核查成片，未知结果不重投，审核拒绝需实质修改不合规内容。\n" +

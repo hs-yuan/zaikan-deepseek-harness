@@ -128,7 +128,7 @@ export function registerConfirmations(ctx, present, prefs) {
     if (session.header?.origin === "subagent") return stopped("delegated");
     const policy = prefs.policy(session);
     const video = details.kind === "video";
-    const auto = policy.automatic && (request.toolName === "zaikan_canvas" ||
+    const auto = !details.tokenPrice && policy.automatic && (request.toolName === "zaikan_canvas" ||
       (request.toolName === "zaikan_image" && details.spec.action !== "optimize"));
     const ids = () => recentImages(session,details.recent).map(ref=>ref.attachmentId);
     const attachments = ids();

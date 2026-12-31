@@ -1,13 +1,15 @@
-# Zaikan Studio for DeepSeek Harness (1.16.9)
+# Zaikan Studio for DeepSeek Harness (1.18.1)
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
 Drag thumbnails or handles under **References** to reorder inputs (on mobile, drag the handle directly or long-press a thumbnail; tap to preview full-size).
 
-Generate images and videos in chat, or click **Zaikan Studio → My Projects** to continue editing existing works. The package name remains `dsh-zaikan-image`, and existing images can still be refined in **Single-image retouch**.
+Click **Brush** next to the chat composer, sketch, and click **Attach** to flatten visible layers into one PNG (preserving text and arrows without auto-sending; toggleable in **Settings → Zaikan**).
+
+Generate images and videos in chat, or click **Zaikan → My Projects** to continue editing existing works. The package name remains `dsh-zaikan-image`, and existing images can still be refined in **Single-image retouch**.
 Select a work and click the branch icon for **Creative trail**. See input versions in order, frame times and branches. Choose **Compare A/B** for two images or two clips made with the same inputs, order and roles. Navigation and comparison never submit a job or spend credits.
 
-> Note: Website ZIP (**1.16.9**, with the latest sketch tools) and npm (**1.16.0**) are released separately. Back up your plugin directory before updating.
+> Note: Website ZIP (**1.18.1**, with the latest sketch tools) and npm (**1.16.0**) are released separately. Back up your plugin directory before updating.
 
 ## Works view, Infinite canvas, and Cross-device Handoff
 
@@ -30,7 +32,7 @@ Within the same project, click **Works view** or **Infinite canvas** at the top 
 
 Choose one installation method for the Harness profile you use.
 
-**npm** — Website ZIP (`1.16.9`, including the latest sketch tools) and npm (`1.16.0`) are released independently. Back up your install folder before updating, or run the npm command on your web profile:
+**npm** — Website ZIP (`1.18.1`, including the latest sketch tools) and npm (`1.16.0`) are released independently. Back up your install folder before updating, or run the npm command on your web profile:
 
 ```sh
 dsh plugin --profile web add dsh-zaikan-image@latest
@@ -40,9 +42,9 @@ dsh plugin --profile web add dsh-zaikan-image@latest
 
 To update a ZIP installation, check the existing folder under **Plugins → Installed → Source info**. Quit Harness, replace the files inside that folder, and restart the same profile. Avoid creating a second nested plugin folder.
 
-1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, erasing and upscaling. Consider setting a daily limit.
+1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, watermark removal and upscaling. Consider setting a daily limit.
 2. Open **Settings → Zaikan** or **Plugins → Zaikan Studio**, enter your key, click **Test key** to verify available credits without saving/replacing or charging, then save. Leave the input blank to test an already-saved key. Alternatively, set `ZAIKAN_API_KEY` before starting Harness. Keep credentials out of chat.
-3. Restart the profile and send `/zaikan-check` by itself in a main chat. Website ZIP should show **1.16.9** (npm shows **1.16.0**); check the current models and approval policy. This local check uploads nothing and uses no credits.
+3. Restart the profile and send `/zaikan-check` by itself in a main chat. Website ZIP should show **1.18.1** (npm shows **1.16.0**); check the current models and approval policy. This local check uploads nothing and uses no credits.
 
 ## Make a poster and animate it
 
@@ -67,7 +69,7 @@ Scroll to zoom. Drag empty space or hold the middle mouse button and drag to pan
 
 ## Choose models and review spending
 
-Open **Zaikan Studio**, set the image and video models separately, then choose **Apply to chat**. Chat quotes and requests use the pinned model for that medium. Generative edits follow the image choice. Cleanup operations use dedicated tools. On the infinite canvas, you can choose another model for an individual draft. These choices leave the Harness chat model unchanged.
+Open **Zaikan**, set the image and video models separately, then choose **Apply to chat**. Chat quotes and requests use the pinned model for that medium. Generative edits follow the image choice. Cleanup operations use dedicated tools. On the infinite canvas, you can choose another model for an individual draft. These choices leave the Harness chat model unchanged.
 
 | Send in a main chat | Effect |
 | --- | --- |
@@ -87,7 +89,7 @@ Under **Plugins → Zaikan Studio**, set the global image policy and a review de
 
 ## Refine one image
 
-Click a chat image preview or **Open canvas** to use the single-image editor. You can also attach a picture and ask Zaikan to open it. Select a version, describe the change and submit. Each completed edit creates a revision. Use markup, shapes, text, arrows and up to ten regional comments to specify where to edit. Submit masked erasing separately. Other actions include background removal, reframing, white background, removing text or watermarks, upscaling and deblurring. Only edit content you have permission to use.
+Click a chat image preview or **Open canvas** to use the single-image editor. You can also attach a picture and ask Zaikan to open it. Select a version, describe the change and submit. Each completed edit creates a revision. Use markup, shapes, text, arrows and up to ten regional comments to specify where to edit. Or mask an area and enter a repaint prompt. Other actions include background removal, reframing, white background, removing text or watermarks, upscaling and deblurring. Only edit content you have permission to use.
 
 - The single-image editor and chat image controls can add a **preview plus a revision reference** to the composer. Review it before sending. Use the infinite canvas for an ID-only reference.
 - For an image prompt draft, ask “Polish this prompt only. Do not generate.” The optimizer can use up to four thumbnails from your current message. Ask for text only to skip them. The single-image editor’s wand can use the current picture and annotation thumbnails. Preview, apply or undo a suggestion. Prompt optimization and generation are priced separately.

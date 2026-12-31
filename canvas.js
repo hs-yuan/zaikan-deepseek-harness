@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 
 const labels = {
   repaint: "选区重绘", open: "打开画布", chat_edit: "对话改图", markup: "标注改图", comment: "区域批注", resize: "调整比例",
-  white_background: "白底", remove_background: "移除背景", erase: "涂抹擦除", remove_text: "去文字",
+  white_background: "白底", remove_background: "移除背景", remove_text: "去文字",
   remove_watermark: "去水印", upscale: "放大四倍", unblur: "去模糊",
 };
 const parameters = {
@@ -21,7 +21,7 @@ const parameters = {
     comments: { type: "array", maxItems: 10, items: { type: "object", additionalProperties: false, required: ["x", "y", "text"],
       properties: { x: { type: "number", minimum: 0, maximum: 1 }, y: { type: "number", minimum: 0, maximum: 1 }, text: { type: "string", maxLength: 200 } } } },
     ratio: { type: "string", enum: ["1:1", "16:9", "9:16", "4:3", "3:4", "21:9"] },
-    layer_path: { type: "string", description: "For repaint and erase, an opaque PNG mask with white target areas on black. Repaint requires a source-size mask, an instruction and a still up to 2.4 MP and 3072 px per side. For markup, an annotated copy. Only use a user-selected layer." },
+    layer_path: { type: "string", description: "For repaint, an opaque PNG mask with white target areas on black. Repaint requires a source-size mask, an instruction and a still up to 2.4 MP and 3072 px per side. For markup, an annotated copy. Only use a user-selected layer." },
     layer_asset_id: { type: "string", description: "Zaikan mask or guide image ID instead of layer_path." },
     quote_only: { type: "boolean", description: "Quote and return a website canvas link without uploading or submitting." },
   },
@@ -31,7 +31,7 @@ function fromEditor(input) {
   const { asset_id, base_version, quickAction, instruction, comments, aspectRatio, maskDataUrl, markupImageDataUrl } = input;
   const action = quickAction || (comments?.length ? "comment" : "chat_edit");
   if (!assetId.test(asset_id) || !Number.isInteger(base_version) || !Object.hasOwn(labels, action) || action === "open" ||
-      (maskDataUrl && markupImageDataUrl) || (maskDataUrl && action !== "erase" && action !== "repaint")) throw new Error("无效的画布操作。");
+      (maskDataUrl && markupImageDataUrl) || (maskDataUrl && action !== "repaint")) throw new Error("无效的画布操作。");
   const args = { asset_id, base_version, action };
   if (["chat_edit", "comment", "markup", "repaint"].includes(action)) Object.assign(args, { instruction, comments });
   if (action === "resize") args.ratio = aspectRatio;
@@ -76,8 +76,8 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
       throw new Error("画布需要一张图。请选择再看作品、工作目录内图片或本条消息的附图。");
     }
     const hasLayer = layer || layer_path || layer_asset_id;
-    const layerKey = action === "erase" || action==="repaint" ? "mask_asset_id" : "markup_asset_id";
-    if (hasLayer && !["repaint","erase", "markup", "comment"].includes(action)) throw new Error("此操作不接受额外图层。");
+    const layerKey = action==="repaint" ? "mask_asset_id" : "markup_asset_id";
+    if (hasLayer && !["repaint", "markup", "comment"].includes(action)) throw new Error("此操作不接受额外图层。");
     if (opening && asset_id) return { status: "open", asset_id, version:base_version,kind:"image",message: "https://www.zaikan.design/studio?edit=" + asset_id + (base_version ? "&version=" + base_version : "") };
     if (opening && quote_only) return { status: "quoted", model_id: "Canvas", credits: 0 };
     const spec = { action, asset_id, base_version, ...options, ...(layer_asset_id && { [layerKey]: layer_asset_id }) };
@@ -90,7 +90,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
     if (!opening && (!Number.isSafeInteger(quote.credits) || quote.credits <= 0 || !Number.isSafeInteger(quote.base_version))) {
       throw new Error("未取得画布报价。");
     }
-    if ((["erase", "markup", "repaint"].includes(action) && !hasLayer) ||
+    if ((["markup", "repaint"].includes(action) && !hasLayer) ||
         (["chat_edit", "markup", "repaint"].includes(action) && !options.instruction?.trim()) ||
         (action === "comment" && !options.comments?.length) || (action === "resize" && !options.ratio)) {
       return { status: "needs_input", message: "请在画布中补充遮罩、标注、指令或比例。请勿自行猜测选区。", canvas_url: quote.canvas_url };
@@ -166,7 +166,7 @@ export function registerCanvas(ctx, { readReference, finish, render, present, co
 
   ctx.tools.register({
     name: "zaikan_canvas", parameters,
-    description: "再看画布。小改动先锁定原图版本，分别写明要改动和必须保留的内容。用户只想构思时用 zaikan_ideas。局部位置不明时请用户在画布上标注，不猜选区。Open an attached image for visual editing, or edit a previous result by asset_id. Supports markup, region comments, cutout, masked erase, resize, white background, removing text or watermarks, 4x upscale and unblur. New versions preserve the original. For missing masks open the editor. Resume by task_id with zaikan_image status, diagnose failures before considering a new edit.",
+    description: "再看画布。小改动先锁定原图版本，分别写明要改动和必须保留的内容。用户只想构思时用 zaikan_ideas。局部位置不明时请用户在画布上标注，不猜选区。Open an attached image for visual editing, or edit a previous result by asset_id. Supports markup, region comments, cutout, masked repaint, resize, white background, removing text or watermarks, 4x upscale and unblur. New versions preserve the original. For missing masks open the editor. Resume by task_id with zaikan_image status, diagnose failures before considering a new edit.",
     output: { schema: { type: "object", additionalProperties: true }, render },
     execute: (args, exec) => run(structuredClone(args), exec),
   });

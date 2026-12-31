@@ -1,10 +1,12 @@
-# 再看创作 · DeepSeek Harness 1.16.9
+# 再看创作 · DeepSeek Harness 1.18.1
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
 拖动「本次参考」中的缩略图或手柄可以调整顺序。手机可直接拖手柄，或长按缩略图再拖动。轻点缩略图仍可查看大图。
 
-在主会话里用文字生成图片和视频，或点 **再看创作 → 我的项目**，接着修改已有作品。旧版「再看绘图」沿用同一个安装包 `dsh-zaikan-image`，已有图片仍可用「单图精修」。
+点聊天框旁的「笔触」，画好后点「附加」，可见图层会合成一张 PNG，文字和箭头也会保留。不会自动发送。可在设置 → Zaikan 中关闭该入口。
+
+在主会话里用文字生成图片和视频，或点 **再看 → 我的项目**，接着修改已有作品。旧版「再看绘图」沿用同一个安装包 `dsh-zaikan-image`，已有图片仍可用「单图精修」。
 选中作品后点分支图标打开「创作脉络」。可以查看来源版本、参考顺序、截帧时刻和后续分支。同一组素材按相同顺序和用途生成的同类成片可点「并排对比」。定位和对比不提交任务、不扣点。
 
 
@@ -25,9 +27,9 @@
 ## 安装、更新与检查
 
 1. [下载网站 ZIP](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)，解压到固定目录。在 Harness 的「插件 → 添加插件」中选择 `dsh-zaikan-image` 文件夹。目录内应直接看见 `package.json` 和 `cordis.patch.yml`。保留该目录，按提示重启当前配置。
-2. 在[再看 Agent 页面](https://www.zaikan.design/agent)创建或检查 API Key。生图、标注和批注需要「生成」，生视频需要「视频」，抠图、擦除和变清晰等需要「清理」。建议设置每日限额。
+2. 在[再看 Agent 页面](https://www.zaikan.design/agent)创建或检查 API Key。生图、标注和批注需要「生成」，生视频需要「视频」，抠图、去水印和变清晰等需要「清理」。建议设置每日限额。
 3. 打开「设置 → Zaikan」或「插件 → 再看创作」，填写密钥，点「测试密钥」核对可用点数，再保存。留空输入框可测试已保存的密钥。测试只查余额，不扣点，不会自动保存或替换原密钥。也可以在启动 Harness 前配置环境变量 `ZAIKAN_API_KEY`。切勿在对话中发送密钥。
-4. 在主会话单独发送 `/zaikan-check`。官网 ZIP 应显示 **1.16.9**。再核对两个模型与确认方式。检查不上传、不建单、不扣点。
+4. 在主会话单独发送 `/zaikan-check`。官网 ZIP 应显示 **1.18.1**。再核对两个模型与确认方式。检查不上传、不建单、不扣点。
 
 **更新 ZIP** 时，在「插件 → 已安装 → 来源信息」找到原目录。完全退出 Harness，覆盖该目录里的文件，再启动同一个配置。避免在目录内嵌套第二层同名文件夹。一般无需重新申请密钥。
 
@@ -37,7 +39,7 @@
 dsh plugin --profile web add ./dsh-zaikan-image
 ```
 
-网站 ZIP 和 npm 独立发布。新版草图工具随官网 ZIP 1.16.9 提供。npm 版本为 1.16.0，使用 web 配置时可运行 `dsh plugin --profile web add dsh-zaikan-image@1.16.0`，其他配置请替换 web。两种安装方式选一种即可。更新前请备份安装目录，重启后用 `/zaikan-check` 核对对应版本。
+网站 ZIP 和 npm 独立发布。新版草图工具随官网 ZIP 1.18.1 提供。npm 版本为 1.16.0，使用 web 配置时可运行 `dsh plugin --profile web add dsh-zaikan-image@1.16.0`，其他配置请替换 web。两种安装方式选一种即可。更新前请备份安装目录，重启后用 `/zaikan-check` 核对对应版本。
 
 ## 从海报到短片
 
@@ -58,7 +60,7 @@ dsh plugin --profile web add ./dsh-zaikan-image
 - **查模型和提示词**。在作品卡上看模型、提示词和生成时间。原始上传素材没有生成提示词。如果旧作品缺少记录，按提示核对原任务。打开「创作脉络」可以找到来源、截帧位置和不同分支。
 - **从图提词**。有参考图时，点「读图提词」提取主体、构图、光线和风格，得到一份新描述。已有文字时点魔法棒润色。两种方式都会用到本次参考中最多 4 张图片的缩略图，不会读取整段视频。预览后可以应用或关闭，应用后可以撤销。若预览收费，会先提示确认，成功返回草稿即扣点。预览和应用都不会发起生成。
 - **指出修改位置**。点「标注」，可画线、加箭头、圈选或加文字。点「保存副本」，保留原图。点「上传标注图」后再添加参考，并写清要修改和保留的内容。例如「把圈内的蓝色站牌改成红色，保留站名文字，去掉标注」。
-- **局部精修**。在图片卡片上点「工具 → 精修工具」。可以批注、局部擦除、移除背景或调整尺寸。确认版本和报价后提交，即使对话开启了自动提交，这里仍需确认。提交后回到项目，在「任务」里看进度。新版本会自动加入项目。遇到超时请先查原任务，避免重复提交。
+- **局部精修**。在图片卡片上点「工具 → 精修工具」。可以批注、局部重绘、移除背景或调整尺寸。确认版本和报价后提交，即使对话开启了自动提交，这里仍需确认。提交后回到项目，在「任务」里看进度。新版本会自动加入项目。遇到超时请先查原任务，避免重复提交。
 - **查找和多选**。打开「历史 → 全部作品」定位卡片。点「多选」，依次选中卡片并添加参考、打标签或移除。选两张可直接对比。误移除时点「历史 → 全部作品 → 撤销上次移除」。移除卡片不会删除资产库原件或取消已提交的任务。
 
 **手机创作**时，点卡片上的「改图」或「做视频」可使用所选版本，点「草稿」继续原方案。向上拖动面板顶端横条可全屏编辑，向下拖动可收起。选择模型可按用途筛选，点「首尾帧」后选择支持的模型，再检查首帧和尾帧。预估点数以确认页实际报价为准。退出时选「保存并返回」，下次打开同一会话即可继续。
@@ -69,7 +71,7 @@ dsh plugin --profile web add ./dsh-zaikan-image
 
 ## 对话选模型与确认费用
 
-点「再看创作」，分别切换图片和视频模型。选「应用模型并打开项目」只应用模型，保持原确认方式。要同时更改提交方式，点「应用到本会话」。固定后，对话询价与生成使用对应模型，生成式单图编辑跟随生图模型。清理类工具使用各自的处理方式。在无限画布中仍可为当前方案单独选择模型。选择生成模型不会更换 Harness 的聊天模型。
+点「再看」，分别切换图片和视频模型。选「应用模型并打开项目」只应用模型，保持原确认方式。要同时更改提交方式，点「应用到本会话」。固定后，对话询价与生成使用对应模型，生成式单图编辑跟随生图模型。清理类工具使用各自的处理方式。在无限画布中仍可为当前方案单独选择模型。选择生成模型不会更换 Harness 的聊天模型。
 
 | 在主会话单独发送 | 作用 |
 | --- | --- |
@@ -98,7 +100,7 @@ dsh plugin --profile web add ./dsh-zaikan-image
 
 ## 继续精修一张图
 
-点击聊天中的图片预览或「单图精修」进入单图编辑器，也可附图后说「用再看画布打开这张图」。点选版本再输入修改要求，完成的修改追加为新版本。可用画笔、文字、形状和箭头标注位置，添加最多 10 处区域批注，或单独提交涂抹擦除。也可使用移除背景、调整比例、白底、去文字、去水印、放大和去模糊。请只编辑有权使用的作品。
+点击聊天中的图片预览或「单图精修」进入单图编辑器，也可附图后说「用再看画布打开这张图」。点选版本再输入修改要求，完成的修改追加为新版本。可用画笔、文字、形状和箭头标注位置，添加最多 10 处区域批注，或涂选区域并写下重绘要求。也可使用移除背景、调整比例、白底、去文字、去水印、放大和去模糊。请只编辑有权使用的作品。
 
 - 在单图精修或聊天成图上点「加入当前会话」可把**图片预览和版本引用**放进输入框，检查后再发送。若仅需编号与版本，请用无限画布的「加入会话 → 仅引用此版本」。
 - 要先优化绘图提示词，可说「只润色这段提示词，暂时不画」。默认会使用本条消息最多 4 张附图的缩略图，想忽略附图可说「只优化文字，不看图」。单图精修的魔法棒可参考当前画面和标注图，预览后再应用或撤销。提示词优化与生成分别计价。
@@ -121,13 +123,13 @@ dsh plugin --profile web add ./dsh-zaikan-image
 
 ## My projects quick start
 
-For the new sketch tools, install **website ZIP 1.16.9**. The npm package is at **1.16.0**. Choose one method, restart Harness and send `/zaikan-check` in the main chat to verify your installation.
+For the new sketch tools, install **website ZIP 1.18.1**. The npm package is at **1.16.0**. Choose one method, restart Harness and send `/zaikan-check` in the main chat to verify your installation.
 
 Choose **Sketch** next to the prompt. Drag out a triangle and use the side handles to adjust width or height independently. Tap successive points with the line or curve tool to connect segments. Double-click or choose **Done** to finish, or tap the first point to close the shape. **Steady** smooths as you draw. With **Smart**, pause to preview a shape and lift to accept it. Select a shape to change its stroke, fill or line width. Open the color wheel to adjust opacity.
 
 On desktop, drag a chair from **Shapes** to the table and scroll during the drag to size it. Choose **Repeat**, click the other side, then **Done** and **Flip**. Box-select the furniture and choose **Group** to move it together. **Save copy** creates a local draft. Open it later from **Files**.
 
-In the main chat, open **Zaikan Studio → My projects**. Use **Gallery view** to edit individual works or **Infinite canvas** to arrange related versions. Narrow screens start in Gallery view. Switching keeps your selection, prompt, model, ordered references and notes without submitting a job. Use **Sync** only to hand selected versions to another session or device. Start with **Create image**, upload a file or select a work from your library. A test key returns simulated results. Keep your live key in plugin settings and out of chat.
+In the main chat, open **Zaikan → My projects**. Use **Gallery view** to edit individual works or **Infinite canvas** to arrange related versions. Narrow screens start in Gallery view. Switching keeps your selection, prompt, model, ordered references and notes without submitting a job. Use **Sync** only to hand selected versions to another session or device. Start with **Create image**, upload a file or select a work from your library. A test key returns simulated results. Keep your live key in plugin settings and out of chat.
 
 1. Select a card to focus it. Choose **Edit** for a new version or **Animate** to make a clip. Use **Add reference** to include another image. Review the order in **References** before requesting a price. Video and canvas generation always require confirmation.
 2. Check the model, prompt and creation time on a result card. Original uploads have no generation prompt. For older results with missing details, check the original task. Use **Image to prompt** to draft a new description, or tap the wand to refine your own prompt. Both use up to four reference image thumbnails. A paid preview requires approval and costs credits when it succeeds, even if discarded. Apply or undo the draft without starting a generation.

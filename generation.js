@@ -13,12 +13,15 @@ export function imageSpec(model, args, count) {
       typeof transparent !== "boolean" || (transparent && model.transparent === false)) {
     throw Error("模型不支持所选画幅、清晰度或透明背景，请用 models 核对。");
   }
-  if (count > Math.min(model.max_references, 10) || (model.requires_reference && !count)) {
+  if (count > Math.min(model.max_references, model.billing==="tokens"?14:10) || (model.requires_reference && !count)) {
     throw Error("请核对模型的参考图数量要求。");
   }
   const format = transparent ? "png" : args.format ?? model.formats?.[0];
   if (format && model.formats?.length && !model.formats.includes(format)) throw Error("模型不支持此输出格式。");
+  if(args.gpt_quality && !model.gpt_qualities?.includes(args.gpt_quality))throw Error("请选择可用画质。");
+  if(format==="svg" && (count || args.gpt_quality && args.gpt_quality!=="auto"))throw Error("SVG 仅支持文字和自动画质。");
   return { model_id:model.model_id, aspect_ratio:ratio, quality, transparent,
+    ...(args.gpt_quality && {gpt_quality:args.gpt_quality}),
     reference_images:count, reference_source:"platform", ...(format && {format}) };
 }
 
@@ -26,6 +29,7 @@ export function imageParams(spec, prompt, references) {
   return {
     prompt, quality:spec.quality, aspectRatio:spec.aspect_ratio,
     ...(spec.format && {outputFormat:spec.format}),
+    ...(spec.gpt_quality && {gptQuality:spec.gpt_quality}),
     ...(spec.transparent && {background:"transparent"}),
     ...(references.length && {referenceImages:references}),
   };
@@ -118,7 +122,7 @@ export async function generationPlan(api, args, selected, {quoteOnly = false, ex
   if ((!quoteOnly && !prompt) || prompt.length > (model.prompt_limit ?? 2000)) throw Error("请提供 1–" + (model.prompt_limit ?? 2000) + " 字的提示词。");
   const refs = references(args.references, kind);
   const spec = kind === "video" ? videoSpec(model,{...args,prompt},refs,extraImages) : imageSpec(model,args,refs.length);
-  const price = kind === "video" ? await api.quoteVideo(spec) : {credits:await api.quote(spec)};
+  const price = kind === "video" ? await api.quoteVideo(spec) : model.billing==="tokens"?await api.tokenQuote(spec,model):{credits:await api.quote(spec)};
   return {kind, model, prompt, refs, spec, price};
 }
 
