@@ -1,4 +1,4 @@
-# 再看创作 · DeepSeek Harness 1.18.1
+# 再看创作 · DeepSeek Harness 1.18.4
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
@@ -29,7 +29,7 @@
 1. [下载网站 ZIP](https://www.zaikan.design/integrations/zaikan-deepseek-harness.zip)，解压到固定目录。在 Harness 的「插件 → 添加插件」中选择 `dsh-zaikan-image` 文件夹。目录内应直接看见 `package.json` 和 `cordis.patch.yml`。保留该目录，按提示重启当前配置。
 2. 在[再看 Agent 页面](https://www.zaikan.design/agent)创建或检查 API Key。生图、标注和批注需要「生成」，生视频需要「视频」，抠图、去水印和变清晰等需要「清理」。建议设置每日限额。
 3. 打开「设置 → Zaikan」或「插件 → 再看创作」，填写密钥，点「测试密钥」核对可用点数，再保存。留空输入框可测试已保存的密钥。测试只查余额，不扣点，不会自动保存或替换原密钥。也可以在启动 Harness 前配置环境变量 `ZAIKAN_API_KEY`。切勿在对话中发送密钥。
-4. 在主会话单独发送 `/zaikan-check`。官网 ZIP 应显示 **1.18.1**。再核对两个模型与确认方式。检查不上传、不建单、不扣点。
+4. 在主会话单独发送 `/zaikan-check`。官网 ZIP 应显示 **1.18.4**。再核对两个模型与确认方式。检查不上传、不建单、不扣点。
 
 **更新 ZIP** 时，在「插件 → 已安装 → 来源信息」找到原目录。完全退出 Harness，覆盖该目录里的文件，再启动同一个配置。避免在目录内嵌套第二层同名文件夹。一般无需重新申请密钥。
 
@@ -39,7 +39,7 @@
 dsh plugin --profile web add ./dsh-zaikan-image
 ```
 
-网站 ZIP 和 npm 独立发布。新版草图工具随官网 ZIP 1.18.1 提供。npm 版本为 1.16.0，使用 web 配置时可运行 `dsh plugin --profile web add dsh-zaikan-image@1.16.0`，其他配置请替换 web。两种安装方式选一种即可。更新前请备份安装目录，重启后用 `/zaikan-check` 核对对应版本。
+网站 ZIP 和 npm 独立发布。新版草图工具随官网 ZIP 1.18.4 提供。npm 版本为 1.16.0，使用 web 配置时可运行 `dsh plugin --profile web add dsh-zaikan-image@1.16.0`，其他配置请替换 web。两种安装方式选一种即可。更新前请备份安装目录，重启后用 `/zaikan-check` 核对对应版本。
 
 ## 从海报到短片
 
@@ -123,7 +123,7 @@ dsh plugin --profile web add ./dsh-zaikan-image
 
 ## My projects quick start
 
-For the new sketch tools, install **website ZIP 1.18.1**. The npm package is at **1.16.0**. Choose one method, restart Harness and send `/zaikan-check` in the main chat to verify your installation.
+For the new sketch tools, install **website ZIP 1.18.4**. The npm package is at **1.16.0**. Choose one method, restart Harness and send `/zaikan-check` in the main chat to verify your installation.
 
 Choose **Sketch** next to the prompt. Drag out a triangle and use the side handles to adjust width or height independently. Tap successive points with the line or curve tool to connect segments. Double-click or choose **Done** to finish, or tap the first point to close the shape. **Steady** smooths as you draw. With **Smart**, pause to preview a shape and lift to accept it. Select a shape to change its stroke, fill or line width. Open the color wheel to adjust opacity.
 

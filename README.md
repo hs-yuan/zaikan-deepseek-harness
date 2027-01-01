@@ -1,4 +1,4 @@
-# Zaikan Studio for DeepSeek Harness (1.18.1)
+# Zaikan Studio for DeepSeek Harness (1.18.4)
 
 [![Listed on dsh-plugin.org](https://dsh-plugin.org/badges/listed.svg)](https://dsh-plugin.org/plugins/hs-yuan/zaikan-deepseek-harness)
 
@@ -9,7 +9,7 @@ Click **Brush** next to the chat composer, sketch, and click **Attach** to flatt
 Generate images and videos in chat, or click **Zaikan → My Projects** to continue editing existing works. The package name remains `dsh-zaikan-image`, and existing images can still be refined in **Single-image retouch**.
 Select a work and click the branch icon for **Creative trail**. See input versions in order, frame times and branches. Choose **Compare A/B** for two images or two clips made with the same inputs, order and roles. Navigation and comparison never submit a job or spend credits.
 
-> Note: Website ZIP (**1.18.1**, with the latest sketch tools) and npm (**1.16.0**) are released separately. Back up your plugin directory before updating.
+> Note: Website ZIP (**1.18.4**, with the latest sketch tools) and npm (**1.16.0**) are released separately. Back up your plugin directory before updating.
 
 ## Works view, Infinite canvas, and Cross-device Handoff
 
@@ -32,7 +32,7 @@ Within the same project, click **Works view** or **Infinite canvas** at the top 
 
 Choose one installation method for the Harness profile you use.
 
-**npm** — Website ZIP (`1.18.1`, including the latest sketch tools) and npm (`1.16.0`) are released independently. Back up your install folder before updating, or run the npm command on your web profile:
+**npm** — Website ZIP (`1.18.4`, including the latest sketch tools) and npm (`1.16.0`) are released independently. Back up your install folder before updating, or run the npm command on your web profile:
 
 ```sh
 dsh plugin --profile web add dsh-zaikan-image@latest
@@ -44,7 +44,7 @@ To update a ZIP installation, check the existing folder under **Plugins → Inst
 
 1. Create a Zaikan API key. Enable **Generate** for images and annotations, **Video** for video generation, and **Clean** for cutouts, watermark removal and upscaling. Consider setting a daily limit.
 2. Open **Settings → Zaikan** or **Plugins → Zaikan Studio**, enter your key, click **Test key** to verify available credits without saving/replacing or charging, then save. Leave the input blank to test an already-saved key. Alternatively, set `ZAIKAN_API_KEY` before starting Harness. Keep credentials out of chat.
-3. Restart the profile and send `/zaikan-check` by itself in a main chat. Website ZIP should show **1.18.1** (npm shows **1.16.0**); check the current models and approval policy. This local check uploads nothing and uses no credits.
+3. Restart the profile and send `/zaikan-check` by itself in a main chat. Website ZIP should show **1.18.4** (npm shows **1.16.0**); check the current models and approval policy. This local check uploads nothing and uses no credits.
 
 ## Make a poster and animate it
 
